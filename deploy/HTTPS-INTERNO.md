@@ -78,7 +78,7 @@ Depois de copiar, apague a chave do computador.
 ### 2.2 Nginx com HTTPS
 
 ```bash
-cd /opt/ticket-manager && sudo -u ticketapp git pull
+cd /opt/ticket-manager && sudo git pull
 sudo cp /etc/nginx/sites-available/ticket-manager /etc/nginx/ticket-manager-http.bak
 sudo cp /opt/ticket-manager/deploy/nginx-ticket-manager-https.conf /etc/nginx/sites-available/ticket-manager
 sudo nginx -t && sudo systemctl reload nginx
