@@ -512,7 +512,7 @@ def test_email_de_status_e_de_encerramento(client, s, contas, emails):
     token = csrf(client, "/chamados")
     client.post(f"/chamados/{c.id}/status", data={"csrf": token, "status": "Aguardando usuário"})
     assert para_quem(emails) == ["ana@empresa.com.br"]
-    assert emails[0].assunto.startswith(f"[Chamado #{c.id}] Status: Aguardando usuário")
+    assert emails[0].assunto.startswith(f"[Chamado #{c.id}] Precisamos da sua resposta")
     emails.clear()
     client.post(f"/chamados/{c.id}/status", data={"csrf": token, "status": "Fechado"})
     assert para_quem(emails) == ["ana@empresa.com.br"]
@@ -990,3 +990,34 @@ def test_so_a_ti_classifica_como_problema(client, s, contas):
     c = s.get(Chamado, c.id)
     assert c.categoria == "Problema"
     assert any("Incidente" in m.texto and "Problema" in m.texto for m in c.comentarios if m.evento)
+
+
+def test_aguardando_usuario_pede_resposta_e_volta_quando_ele_responde(client, s, contas, emails):
+    c = chamado(s, "Impressora do fiscal não imprime")   # ana pediu, carlos responsável
+    entrar(client, "carlos", "carlos123")
+    token = csrf(client, "/chamados")
+    client.post(f"/chamados/{c.id}/comentar", data={"csrf": token, "texto": "Qual o modelo da impressora?"})
+    emails.clear()
+    client.post(f"/chamados/{c.id}/status", data={"csrf": token, "status": "Aguardando usuário"})
+    assert para_quem(emails) == ["ana@empresa.com.br"]
+    assert "Precisamos da sua resposta" in emails[0].assunto
+    assert "Qual o modelo da impressora?" in emails[0].texto and "#comentarios" in emails[0].texto
+    # comentário da própria T.I não tira do "Aguardando usuário"
+    client.post(f"/chamados/{c.id}/comentar", data={"csrf": token, "texto": "Pode mandar foto também."})
+    s.expire_all()
+    assert chamado(s, "Impressora do fiscal não imprime").status == "Aguardando usuário"
+    sair(client)
+    emails.clear()
+    entrar(client, "ana", "ana12345")
+    assert "Precisamos de uma informação sua" in client.get(f"/chamados/{c.id}").get_data(as_text=True)
+    html = client.post(f"/chamados/{c.id}/comentar", data={"csrf": csrf(client, "/chamados"), "texto": "HP M404"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "voltou para o atendimento" in html
+    s.expire_all()
+    c = chamado(s, "Impressora do fiscal não imprime")
+    assert c.status == "Em andamento" and c.pausado_em is None
+    textos = [m.texto for m in c.comentarios]
+    assert textos[textos.index("HP M404") + 1] == (
+        'Status alterado automaticamente de "Aguardando usuário" para "Em andamento": o solicitante respondeu.')
+    assert para_quem(emails) == ["carlos@empresa.com.br"]
+    assert "Usuário respondeu" in emails[0].assunto and "HP M404" in emails[0].texto

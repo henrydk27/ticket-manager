@@ -17,7 +17,7 @@ from . import anexos as arquivos_disco
 from . import sla
 from .anexos import Arquivo
 from .modelos import (AVALIACOES, CATEGORIAS, CATEGORIAS_ABERTURA, IMPACTOS, MATRIZ_PRIORIDADE, URGENCIAS, PAPEIS, PAPEL_ADMIN, PAPEL_USUARIO, PRIORIDADES, SETORES, STATUS,
-                      STATUS_ABERTO, STATUS_ANDAMENTO, STATUS_FECHADO, Anexo, Chamado, Comentario,
+                      STATUS_ABERTO, STATUS_AGUARDANDO, STATUS_ANDAMENTO, STATUS_FECHADO, Anexo, Chamado, Comentario,
                       Equipamento, TentativaLogin, Usuario, agora)
 
 
@@ -571,6 +571,13 @@ def comentar(s: Session, c: Chamado, autor: Usuario, texto: str, arquivos: list[
     s.add(m)
     sla.atendeu(c, autor)
     gravados = _gravar_anexos(s, c, autor, arquivos, m)
+    if c.status == STATUS_AGUARDANDO and autor.id == c.solicitante_id:
+        # quem abriu respondeu: volta para o atendimento e o SLA volta a contar
+        c.status = STATUS_ANDAMENTO
+        sla.mudou_status(c, STATUS_AGUARDANDO, STATUS_ANDAMENTO)
+        s.flush()   # o registro automático fica depois da resposta no histórico
+        _evento(s, c, autor, f"Status alterado automaticamente de \"{STATUS_AGUARDANDO}\" para "
+                             f"\"{STATUS_ANDAMENTO}\": o solicitante respondeu.")
     c.atualizado_em = agora()
     _commit_com_arquivos(s, gravados)
     return m

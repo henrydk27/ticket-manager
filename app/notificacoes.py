@@ -3,8 +3,9 @@
 Regras: ninguém recebe aviso da própria ação, e só recebe quem tem e-mail e conta ativa.
 - chamado novo          → funcionário escolhido
 - encaminhado           → novo responsável
-- comentário            → solicitante e responsável
-- mudança de status     → solicitante (encerrado: com link para avaliar)
+- comentário            → solicitante e responsável (resposta de quem abriu a um chamado em
+                          "Aguardando usuário": o chamado volta para "Em andamento" e o responsável é avisado)
+- mudança de status     → solicitante (encerrado: com link para avaliar; "Aguardando usuário": pede a resposta)
 - pedido de nova senha  → CPD (config avisos_cpd; vazio = remetente)
 - nova senha liberada   → a própria pessoa, com o passo a passo para entrar
 - conta nova (login)    → CPD
@@ -21,7 +22,7 @@ Regras: ninguém recebe aviso da própria ação, e só recebe quem tem e-mail e
 from flask import current_app, render_template, request, url_for
 
 from . import correio, formatos
-from .modelos import STATUS_FECHADO, Chamado, Comentario, Usuario
+from .modelos import STATUS_AGUARDANDO, STATUS_FECHADO, Chamado, Comentario, Usuario
 
 
 def _link(endpoint: str, **valores) -> str:
@@ -37,7 +38,7 @@ def _resumo(texto: str, limite: int = 1200) -> str:
 
 
 def _avisar(destinos: list[Usuario | None], autor: Usuario, c: Chamado, assunto: str, frase: str,
-            citacao: str = "", botao: str = "Abrir chamado", link: str | None = None) -> None:
+            citacao: str = "", botao: str = "Abrir chamado", link: str | None = None, nota: str = "") -> None:
     if not correio.ativo():
         return
     link = link or _link("chamados.detalhe", chamado_id=c.id)
@@ -46,7 +47,7 @@ def _avisar(destinos: list[Usuario | None], autor: Usuario, c: Chamado, assunto:
         if u is None or u.id == autor.id or not u.ativo or not u.email or u.id in enviados:
             continue
         enviados.add(u.id)
-        dados = dict(destino=u, c=c, frase=frase, citacao=_resumo(citacao), botao=botao, link=link,
+        dados = dict(destino=u, c=c, frase=frase, citacao=_resumo(citacao), botao=botao, link=link, nota=nota,
                      cid_marca=correio.CID_MARCA)
         correio.enviar(correio.Mensagem(
             para=u.email,
@@ -72,12 +73,30 @@ def comentario_novo(c: Chamado, autor: Usuario, m: Comentario) -> None:
             f"{autor.nome} comentou no chamado{anexos}:", m.texto)
 
 
+def solicitante_respondeu(c: Chamado, autor: Usuario, m: Comentario) -> None:
+    """Quem abriu respondeu a um chamado em "Aguardando usuário" e ele voltou para "Em andamento"."""
+    anexos = f" (com {len(m.anexos)} anexo{'s' if len(m.anexos) > 1 else ''})" if m.anexos else ""
+    sla_ = " O prazo do SLA voltou a contar." if c.sla_inicio else ""
+    _avisar([c.responsavel], autor, c, "Usuário respondeu",
+            f"{autor.nome} respondeu{anexos} e o chamado voltou de \"Aguardando usuário\" para "
+            f"\"{c.status}\".{sla_}", m.texto)
+
+
 def status_alterado(c: Chamado, autor: Usuario, anterior: str) -> None:
     if c.status == STATUS_FECHADO:
         link = _link("chamados.avaliacoes") if not c.avaliacao else None
         _avisar([c.solicitante], autor, c, "Chamado encerrado",
                 f"{autor.nome} encerrou o seu chamado. Conte como foi o atendimento.",
                 botao="Avaliar atendimento" if link else "Abrir chamado", link=link)
+    elif c.status == STATUS_AGUARDANDO:
+        pergunta = next((m for m in reversed(c.comentarios)
+                         if not m.evento and m.autor_id != c.solicitante_id), None)
+        _avisar([c.solicitante], autor, c, "Precisamos da sua resposta",
+                f"{autor.nome} precisa de uma informação sua para continuar o atendimento. "
+                "O chamado fica parado até você responder." + (" Última mensagem:" if pergunta else ""),
+                pergunta.texto if pergunta else "", botao="Responder no chamado",
+                link=_link("chamados.detalhe", chamado_id=c.id, _anchor="comentarios"),
+                nota="Escreva a resposta nos comentários do chamado: ele volta para o atendimento na hora.")
     else:
         _avisar([c.solicitante], autor, c, f"Status: {c.status}",
                 f"{autor.nome} mudou o status do chamado de \"{anterior}\" para \"{c.status}\".")

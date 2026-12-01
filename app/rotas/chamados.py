@@ -9,7 +9,7 @@ from .. import anexos as arquivos_disco
 from .. import notificacoes, servicos, sla
 from ..anexos import TIPOS_EXIBIVEIS, AnexoInvalido, ler_anexos
 from ..banco import db
-from ..modelos import CATEGORIAS, MATRIZ_PRIORIDADE, Comentario, SETORES
+from ..modelos import CATEGORIAS, MATRIZ_PRIORIDADE, STATUS_AGUARDANDO, Comentario, SETORES
 from ..seguranca import admin_obrigatorio, login_obrigatorio
 
 bp = Blueprint("chamados", __name__)
@@ -162,13 +162,18 @@ def editar_comentario(chamado_id: int, comentario_id: int):
 @login_obrigatorio
 def comentar(chamado_id: int):
     c = _chamado_visivel(chamado_id)
+    anterior = c.status
     try:
         m = servicos.comentar(db(), c, g.usuario, request.form.get("texto", ""),
                               ler_anexos(request.files.getlist("anexos")))
     except (servicos.ErroValidacao, AnexoInvalido) as e:
         flash(str(e), "erro")
     else:
-        notificacoes.comentario_novo(c, g.usuario, m)
+        if anterior == STATUS_AGUARDANDO and c.status != anterior:
+            notificacoes.solicitante_respondeu(c, g.usuario, m)
+            flash("Resposta enviada. O chamado voltou para o atendimento.", "ok")
+        else:
+            notificacoes.comentario_novo(c, g.usuario, m)
     return _voltar(c, "#comentarios")
 
 

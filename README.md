@@ -30,7 +30,9 @@ No **Painel**, quem atende e o supervisor veem o setor; o usuário que não aten
 que abriu.
 
 Quem **atende chamados** do setor (qualquer nível) assume, muda status (Aberto, Em andamento,
-Aguardando usuário, Fechado), reabre e encaminha para outra pessoa ou outro setor. Todos abrem
+Aguardando usuário, Fechado), reabre e encaminha para outra pessoa ou outro setor. Em "Aguardando
+usuário", quem abriu recebe o e-mail "Precisamos da sua resposta"; quando responde no chamado, ele
+volta sozinho para "Em andamento" e o responsável é avisado. Todos abrem
 chamados com anexos, comentam, avaliam os encerrados e alteram nome, e-mail e senha em Minha conta.
 Só o administrador define setor, nível e quem atende, cadastra, **edita** (nome, usuário, e-mail)
 e desativa contas, libera nova senha e **apaga** chamados, equipamentos e contas desativadas sem

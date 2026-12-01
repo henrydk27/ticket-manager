@@ -50,6 +50,8 @@ Use esta tabela como referência para a equipe e para orientar os usuários.
 
 - Os prazos contam **só o expediente**: segunda a sexta, das 7h às 18h. Um dia útil tem 11 h.
 - **Pausa em "Aguardando usuário".** O relógio da solução para enquanto o chamado espera a pessoa.
+  Quando quem abriu responde no chamado, ele volta sozinho para "Em andamento" e o relógio volta a
+  contar. Comentário da própria T.I não tira o chamado da pausa.
 - **Reabrir** retoma o relógio de onde parou. O tempo em que ficou fechado não conta.
 - **Encaminhar para fora da T.I** tira o SLA. Se o chamado voltar para a T.I, os prazos recomeçam a
   partir do encaminhamento.

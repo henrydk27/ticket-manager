@@ -23,6 +23,11 @@
   </div>
 </div>
 
+{% if c.status == 'Aguardando usuário' and c.solicitante_id == usuario.id %}
+<div class="aviso aviso-info" role="status">Precisamos de uma informação sua para continuar o atendimento.
+  <a href="#texto">Responder</a></div>
+{% endif %}
+
 <div class="detalhe-grade">
   <section class="detalhe-principal">
     <div class="cartao">

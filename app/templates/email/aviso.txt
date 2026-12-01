@@ -6,6 +6,8 @@ Chamado #{{ c.id }} · para {{ c.setor_destino }}
 {{ c.titulo }}
 {% if citacao %}
 {{ citacao }}
+{% endif %}{% if nota %}
+{{ nota }}
 {% endif %}
 Status: {{ c.status }}
 {% if c.categoria %}Categoria: {{ c.categoria }}
