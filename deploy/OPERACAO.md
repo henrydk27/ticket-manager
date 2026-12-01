@@ -34,7 +34,7 @@ escolha da pessoa.
 | Mudou de setor | **Usuários** → **Editar** → troque o **Setor** → **Salvar alterações** (a pessoa não consegue mudar sozinha) |
 | Achar uma conta | **Usuários** → busque por nome, usuário ou e-mail, ou filtre por setor, perfil e situação (os números do topo também filtram) |
 | Cadastro com dado errado | **Usuários** → **Editar** → corrija nome, usuário, e-mail, setor ou perfil → **Salvar alterações** (a senha não muda; se trocar o usuário, avise a pessoa) |
-| Esqueceu a senha | A pessoa clica em **Solicitar nova senha** no login e o CPD recebe um e-mail (o menu **Usuários** mostra um contador). Confirme com ela → **Usuários** → **Editar** → **Liberar nova senha**. Ela entra digitando **só o usuário** e cria a senha nova (prazo de 7 dias; vencido, libere de novo) |
+| Esqueceu a senha | A pessoa clica em **Solicitar nova senha** no login e o CPD recebe um e-mail (o menu **Usuários** mostra um contador). Confirme com ela → **Usuários** → **Editar** → **Liberar nova senha**. Ela recebe um e-mail com o passo a passo e entra digitando **só o usuário** e cria a senha nova (prazo de 7 dias; vencido, libere de novo) |
 | Saiu da empresa | **Usuários** → **Editar** → **Desativar conta** (o acesso é cortado na hora; os chamados dela continuam no histórico) |
 | Conta criada por engano ou duplicada | **Editar** → **Desativar conta** → **Apagar usuário**. Só funciona para quem não tem chamados, comentários, anexos nem equipamentos; quem tem continua desativado |
 | Supervisor de um setor | **Usuários** → **Editar** → confira o **Setor** → perfil **Supervisor** → **Salvar alterações** (vê os chamados do setor, Relatório e Documentos) |

@@ -6,6 +6,7 @@ Regras: ninguém recebe aviso da própria ação, e só recebe quem tem e-mail e
 - comentário            → solicitante e responsável
 - mudança de status     → solicitante (encerrado: com link para avaliar)
 - pedido de nova senha  → CPD (config avisos_cpd; vazio = remetente)
+- nova senha liberada   → a própria pessoa, com o passo a passo para entrar
 - conta nova (login)    → CPD
 - avaliação pendente    → quem abriu (até 2 lembretes: python manage.py avisos-diarios)
 - tarefas da T.I        → responsável (ou toda a T.I): atrasadas, do dia e no prazo de aviso
@@ -239,3 +240,21 @@ def mensagens_sla(c: Chamado, r, nivel: int) -> list["correio.Mensagem"]:
                                      texto=render_template("email/aviso.txt", **dados),
                                      html=render_template("email/aviso.html", **dados)))
     return msgs
+
+
+def senha_liberada(u: Usuario) -> bool:
+    """Avisa a pessoa que o administrador liberou a nova senha e explica como entrar.
+    Devolve False se não há como avisar (e-mail desligado, conta sem e-mail ou inativa)."""
+    from .modelos import PRAZO_CRIAR_SENHA
+    from .servicos import SENHA_MINIMA
+    if not correio.ativo() or not u.email or not u.ativo or u.senha_liberada_em is None:
+        return False
+    prazo = formatos.data(u.senha_liberada_em + PRAZO_CRIAR_SENHA)
+    dados = dict(destino=u, link=_link("auth.login"), prazo=prazo, minimo=SENHA_MINIMA, cid_marca=correio.CID_MARCA)
+    correio.enviar(correio.Mensagem(
+        para=u.email,
+        assunto="[Ticket Manager] Sua nova senha foi liberada: veja como entrar",
+        texto=render_template("email/senha_liberada.txt", **dados),
+        html=render_template("email/senha_liberada.html", **dados),
+    ))
+    return True

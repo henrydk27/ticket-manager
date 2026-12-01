@@ -105,6 +105,10 @@ def test_solicitar_nova_senha_avisa_o_cpd_e_admin_libera(client, s, app, contas,
     html = client.post(f"/usuarios/{bruno.id}/senha", data={"csrf": csrf(client, "/usuarios")},
                        follow_redirects=True).get_data(as_text=True)
     assert "Nova senha liberada para Bruno" in html and "contador-menu" not in html
+    assert f"Enviamos o passo a passo para {bruno.email}" in html
+    aviso = emails[-1]                                  # passo a passo para a própria pessoa
+    assert aviso.para == bruno.email and "nova senha foi liberada" in aviso.assunto
+    assert "bruno" in aviso.texto and "Senha em branco" in aviso.html and "/login" in aviso.texto
     sair(client)
 
     # Senha antiga parou de valer; com só o usuário, cria a nova

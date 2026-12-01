@@ -1,0 +1,15 @@
+Olá, {{ destino.nome.split()[0] }}.
+
+A T.I liberou uma nova senha para você no Ticket Manager. A senha antiga não vale mais. Para entrar:
+
+1. Abra o Ticket Manager: {{ link }}
+2. No campo Usuário, digite: {{ destino.login }}
+3. Deixe a Senha em branco e clique em Entrar.
+4. Crie a sua nova senha: pelo menos {{ minimo }} caracteres, com letras e números.
+
+Faça isso até {{ prazo }}. Depois desse dia, será preciso clicar em "Esqueceu a senha? Solicitar nova senha" na tela de entrada.
+
+Não pediu uma nova senha? Avise a T.I.
+
+--
+Aviso automático do Ticket Manager. A T.I nunca pede a sua senha por e-mail.

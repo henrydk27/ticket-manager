@@ -133,7 +133,7 @@ cadastram, trocam o arquivo e apagam. Contratos podem ter **data de vencimento**
   tem conta). A conta nasce sem senha: no primeiro acesso a pessoa digita só o usuário e cria a
   própria senha (prazo de 7 dias).
 - **Esqueceu a senha?** Na tela de login, **Solicitar nova senha** manda um e-mail ao CPD. O
-  administrador confere com a pessoa e clica em **Liberar nova senha**; ela entra digitando só o
+  administrador confere com a pessoa e clica em **Liberar nova senha**; ela recebe por e-mail o passo a passo e entra digitando só o
   usuário e cria a senha nova.
 - Funciona no computador e no celular; ninguém precisa instalar nada.
 

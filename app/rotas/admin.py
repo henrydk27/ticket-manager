@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from flask import (Blueprint, abort, flash, g, redirect, render_template, request,
                    send_file, url_for)
 
-from .. import exportacao, servicos, sla
+from .. import exportacao, notificacoes, servicos, sla
 from ..banco import db
 from ..modelos import PAPEIS, SETORES, Usuario
 from ..seguranca import admin_obrigatorio, login_obrigatorio, supervisor_obrigatorio
@@ -138,8 +138,12 @@ def usuario_senha(usuario_id: int):
         flash("Para trocar a sua senha, use Minha conta.", "erro")
         return redirect(url_for("admin.usuario_editar", usuario_id=u.id))
     servicos.liberar_nova_senha(db(), u)
+    avisada = notificacoes.senha_liberada(u)
     flash(f"Nova senha liberada para {u.nome}. No próximo acesso, a pessoa digita só o usuário "
-          f"\u201c{u.login}\u201d e clica em Entrar para criar a senha (prazo de 7 dias).", "ok")
+          f"“{u.login}” e clica em Entrar para criar a senha (prazo de 7 dias). "
+          + (f"Enviamos o passo a passo para {u.email}." if avisada
+             else "A pessoa não tem e-mail cadastrado (ou o e-mail do sistema está desligado): avise-a por outro meio."),
+          "ok")
     return redirect(url_for("admin.usuario_editar", usuario_id=u.id))
 
 
