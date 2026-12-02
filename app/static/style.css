@@ -699,3 +699,13 @@ a.usuario-nome { color: var(--texto); }
   .aba { padding: 8px 10px; }
   .atencao-item { width: 100%; }
 }
+.tabela-tempos td, .tabela-tempos th { white-space: nowrap; }
+.tabela-tempos tfoot th { border-top: 2px solid var(--borda); }
+.espera-usuario { margin-top: 16px; }
+.espera-usuario p { margin: 0 0 8px; }
+.hbarras-setores li { grid-template-columns: minmax(90px, 32%) 1fr 4ch 4.5em; }
+.setor-var { font-size: .85rem; text-align: right; color: var(--texto-2); }
+.tabela-tempos tfoot th { text-transform: none; font-size: inherit; letter-spacing: normal; color: var(--texto); }
+.indicadores-6 { grid-template-columns: repeat(3, 1fr); }
+@media (min-width: 1200px) { .indicadores-6 { grid-template-columns: repeat(6, 1fr); } }
+@media (max-width: 640px) { .indicadores-6 { grid-template-columns: repeat(2, 1fr); } }

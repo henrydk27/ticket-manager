@@ -15,7 +15,7 @@ bp = Blueprint("admin", __name__)
 PERIODOS = {"30": "Últimos 30 dias", "90": "Últimos 90 dias", "365": "Últimos 12 meses",
             "mes": "Este mês", "mes_anterior": "Mês anterior", "personalizado": "Personalizado"}
 PERIODO_MAXIMO_DIAS = 3 * 366
-ABAS = {"geral": "Visão geral", "sla": "SLA", "equipe": "Equipe", "demanda": "Demanda", "qualidade": "Qualidade"}
+ABAS = {"geral": "Visão geral", "sla": "SLA", "demanda": "Demanda", "qualidade": "Qualidade"}
 
 
 def _data(texto: str | None) -> date | None:
@@ -74,8 +74,6 @@ def indicadores():
     abas = dict(ABAS)
     if not (u.is_admin or u.setor == SETOR_TI):       # SLA só existe nos chamados da T.I
         abas.pop("sla")
-    if not u.ve_setor:                                  # quem só abre chamados vê os próprios
-        abas.pop("equipe")
     aba = request.args.get("aba", "geral")
     aba = aba if aba in abas else "geral"
     # parâmetros do filtro, repassados às abas

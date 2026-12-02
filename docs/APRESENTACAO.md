@@ -61,7 +61,7 @@ da própria ação.
 
 ### Indicadores e relatórios
 
-Tela organizada em abas (Visão geral, SLA, Equipe, Demanda e Qualidade), com o quadro **Atenção
+Tela organizada em abas (Visão geral, SLA, Demanda e Qualidade), com o quadro **Atenção
 agora** no topo: o que está com SLA estourado ou em risco, sem responsável ou parado. Números com comparação ao período anterior e linha de tendência (em aberto, abertos,
 encerrados, tempo médio e satisfação) e gráficos para a gestão: abertos x encerrados por semana,
 status, **há quanto tempo os chamados estão em aberto**, fila por setor e prioridade, **horários de

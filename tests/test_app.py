@@ -880,12 +880,13 @@ def test_indicadores_do_painel(client, s, contas):
 
     entrar(client, "admin", "admin123")
     paginas = {aba: client.get(f"/indicadores?dias=90&aba={aba}").get_data(as_text=True)
-               for aba in ("geral", "demanda", "equipe", "qualidade")}
+               for aba in ("geral", "demanda", "qualidade")}
     for aba, trecho in (("geral", "Abertos x encerrados por semana"), ("geral", "Em aberto por status"),
                         ("geral", "Há quanto tempo estão em aberto"), ("geral", 'class="spark"'),
                         ("geral", '<svg class="grafico-svg"'), ("geral", '<svg class="rosca"'),
                         ("demanda", "Quando os chamados chegam"), ("qualidade", "Avaliação do atendimento"),
-                        ("equipe", "Por responsável")):
+                        ("geral", "Tempo de solução por prioridade"), ("geral", "Tempo médio de 1º atendimento"),
+                        ("demanda", "Setores que mais abrem chamados")):
         assert trecho in paginas[aba], (aba, trecho)
 
 
@@ -1033,8 +1034,9 @@ def test_indicadores_abas_periodos_e_atencao(client, s, contas):
     assert r.status_code == 301 and "/indicadores?" in r.headers["Location"] and "dias=90" in r.headers["Location"]
     html = client.get("/indicadores").get_data(as_text=True)
     assert "<h1>Indicadores</h1>" in html and "Atenção agora" in html
-    for rotulo in ("Visão geral", "SLA", "Equipe", "Demanda", "Qualidade"):
+    for rotulo in ("Visão geral", "SLA", "Demanda", "Qualidade"):
         assert f">{rotulo}</a>" in html
+    assert ">Equipe</a>" not in html
     # sem responsável: aparece no quadro e o link filtra de verdade
     c = chamado(s, "Impressora do fiscal não imprime")
     c.responsavel_id = None
@@ -1066,4 +1068,31 @@ def test_indicadores_abas_periodos_e_atencao(client, s, contas):
     # quem só abre chamados: sem abas de equipe e SLA, quadro com os que aguardam a resposta dele
     entrar(client, "ana", "ana12345")
     html = client.get("/indicadores").get_data(as_text=True)
-    assert ">Equipe</a>" not in html and ">SLA</a>" not in html and "Aguardando a sua resposta" in html
+    assert ">SLA</a>" not in html and "Aguardando a sua resposta" in html
+
+
+def test_tempos_de_atendimento_espera_e_setores(s, contas):
+    from datetime import datetime, timedelta
+    seg = datetime(2026, 11, 16, 8, 0)                                  # segunda-feira
+    admin, carlos, ana = usuario(s, "admin"), usuario(s, "carlos"), usuario(s, "ana")
+    c = Chamado(titulo="Tempo teste", descricao="x", prioridade="Alta", setor="Fiscal", setor_destino="T.I",
+                solicitante_id=ana.id, responsavel_id=carlos.id, status="Fechado",
+                aberto_em=seg, fechado_em=seg + timedelta(hours=10))
+    s.add(c)
+    s.flush()
+    for horas, autor, texto in ((1, carlos, "Qual o modelo?"),
+                                (1, carlos, 'Status alterado de "Aberto" para "Aguardando usuário".'),
+                                (4, ana, "HP"),
+                                (4, ana, 'Status alterado automaticamente de "Aguardando usuário" para "Em andamento": o solicitante respondeu.'),
+                                (10, carlos, 'Status alterado de "Em andamento" para "Fechado".')):
+        s.add(Comentario(chamado=c, autor_id=autor.id, texto=texto, evento=texto.startswith("Status"),
+                         criado_em=seg + timedelta(hours=horas)))
+    s.commit()
+    assert servicos.primeiro_atendimento(c) == seg + timedelta(hours=1)
+    assert servicos.segundos_aguardando(c, c.fechado_em) == 3 * 3600
+    d = servicos.indicadores(s, seg - timedelta(days=1), seg + timedelta(days=1), admin)
+    alta = next(x for x in d["tempos"]["prioridades"] if x["nome"] == "Alta")
+    assert (alta["n"], alta["atendimento"], alta["solucao"], alta["espera"]) == (1, 1, 10, 3)
+    assert round(d["tempos"]["total"]["espera_pct"]) == 30
+    assert d["resumo"]["atendimento"] == 1
+    assert d["setores_abrem"][0] == {"nome": "Fiscal", "n": 1, "ant": 0, "var": None}

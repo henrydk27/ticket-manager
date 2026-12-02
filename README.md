@@ -62,11 +62,11 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 - O administrador pode **corrigir o texto de um comentário**; o histórico mostra quem editou e quando.
 - **Lembrete de avaliação:** quem não avaliou um chamado encerrado recebe até 2 e-mails (1 e 4 dias
   depois) e vê **★ Avaliar** no topo do sistema (`python manage.py avisos-diarios`, agendado no cron).
-- **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Equipe, Demanda e
-  Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o
+- **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Demanda e Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o
   usuário há mais de 3 dias úteis, em aberto há mais de 15 dias), cada item abrindo a lista filtrada;
   períodos de 30/90 dias, 12 meses, este mês, mês anterior ou personalizado; números (em aberto,
-  abertos, encerrados, tempo médio e satisfação) com comparação ao período anterior e linha de tendência; gráficos de abertos x
+  abertos, encerrados, **1º atendimento**, tempo médio e satisfação); **tempo de solução por
+  prioridade** e **tempo esperando o usuário**; **setores que mais abrem** chamados com comparação ao período anterior e linha de tendência; gráficos de abertos x
   encerrados por semana ou mês, status, há quanto tempo estão em aberto, setor x prioridade,
   horários de pico (dia x hora), avaliações, desempenho por responsável e **por categoria**
   (incidente, solicitação, problema: abertos, em aberto e tempo médio de cada uma). Os gráficos são SVG

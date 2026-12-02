@@ -86,7 +86,7 @@
   {% else %}<p class="atencao-ok">✓ Nada pendente agora.</p>{% endif %}
 </div>
 
-<div class="indicadores">
+<div class="indicadores indicadores-6">
   <a class="indicador" href="{{ url_for('chamados.lista', status='abertos', **escopo) }}">
     <span class="indicador-rotulo">Em aberto agora</span>
     <span class="indicador-valor">{{ r.abertos }}</span>
@@ -103,6 +103,12 @@
     <span class="indicador-valor">{{ r.fechados }}</span>
     {{ variacao(r.fechados_var, 'maior') }}
     {{ graficos.spark(serie|map(attribute='encerrados')|list) }}
+  </div>
+  <div class="indicador">
+    <span class="indicador-rotulo" title="Da abertura até a primeira resposta ou ação de quem atende (comentário, status ou encaminhamento)">Tempo médio de 1º atendimento</span>
+    <span class="indicador-valor">{{ r.atendimento|horas if r.atendimento is not none else '—' }}</span>
+    {{ variacao(r.atendimento_var, 'menor') }}
+    <span class="indicador-dica">chamados abertos no período</span>
   </div>
   <div class="indicador">
     <span class="indicador-rotulo" title="Conta só o expediente: segunda a sexta, das 7h às 18h">Tempo médio até encerrar</span>
@@ -151,6 +157,41 @@
     <p class="suave grafico-sub">Em horas de expediente</p>
     {{ barras(d.idade, vazio='Nenhum chamado em aberto.', classes=['g-seq-2', 'g-seq-3', 'g-seq-4', 'g-perigo-bg']) }}
   </div>
+</div>
+
+{% set tp = d.tempos %}
+<div class="cartao grafico">
+  <h2 class="cartao-titulo">Tempo de solução por prioridade</h2>
+  <p class="suave grafico-sub">Médias dos chamados encerrados no período, em horas de expediente</p>
+  {% if tp.total.n %}
+  <div class="tabela-rolagem"><table class="tabela tabela-tempos">
+    <thead><tr><th>Prioridade</th><th>Encerrados</th><th>1º atendimento</th><th>Até encerrar</th><th>Esperando o usuário</th></tr></thead>
+    <tbody>
+      {% for x in tp.prioridades %}
+      <tr><td>{{ x.nome|prioridade }}</td><td>{{ x.n }}</td>
+        <td>{{ x.atendimento|horas if x.atendimento is not none else '—' }}</td>
+        <td>{{ x.solucao|horas if x.solucao is not none else '—' }}</td>
+        <td>{{ x.espera|horas if x.espera else '—' }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Todos</th><th>{{ tp.total.n }}</th>
+      <th>{{ tp.total.atendimento|horas if tp.total.atendimento is not none else '—' }}</th>
+      <th>{{ tp.total.solucao|horas if tp.total.solucao is not none else '—' }}</th>
+      <th>{{ tp.total.espera|horas if tp.total.espera else '—' }}</th></tr></tfoot>
+  </table></div>
+  {% if tp.total.espera_pct is not none %}
+  <div class="espera-usuario">
+    <p><strong>Tempo esperando o usuário:</strong> {{ tp.total.espera_pct|round|int }}% do tempo até encerrar
+      foi com o chamado em "Aguardando usuário"{% if tp.espera_pct_ant is not none %}
+      <span class="suave">(período anterior: {{ tp.espera_pct_ant|round|int }}%)</span>{% endif %}.</p>
+    <div class="barra100" role="img" aria-label="Atendimento {{ (100 - tp.total.espera_pct)|round|int }}%, esperando o usuário {{ tp.total.espera_pct|round|int }}%">
+      <span class="g-s1-bg" style="width: {{ (100 - tp.total.espera_pct)|round(1) }}%" title="Com a equipe"></span>
+      {% if tp.total.espera_pct %}<span class="g-st-aguardando-bg" style="width: {{ tp.total.espera_pct|round(1) }}%" title="Esperando o usuário"></span>{% endif %}
+    </div>
+    <div class="legenda"><span><i class="g-s1-bg"></i>Com a equipe</span><span><i class="g-st-aguardando-bg"></i>Esperando o usuário</span></div>
+  </div>
+  {% endif %}
+  {% else %}<p class="suave">Nenhum chamado encerrado no período.</p>{% endif %}
 </div>
 
 {% elif aba == 'sla' %}
@@ -211,28 +252,6 @@
   {% if usuario.is_admin %}<p><a class="botao botao-pequeno" href="{{ url_for('admin.metas_sla') }}">Metas de SLA</a></p>{% endif %}</div>
 {% endif %}
 
-{% elif aba == 'equipe' %}
-<div class="cartao grafico">
-    <h2 class="cartao-titulo">Por responsável</h2>
-    <p class="suave grafico-sub">Em aberto agora e encerrados no período; média do tempo até encerrar, em horas de expediente</p>
-    {% if d.responsaveis %}
-    <div class="legenda"><span><i class="g-s1-bg"></i>Em aberto</span><span><i class="g-s2-bg"></i>Encerrados no período</span></div>
-    {% set mxr = [d.responsaveis|map(attribute='em_aberto')|max, d.responsaveis|map(attribute='encerrados')|max]|max %}
-    <ul class="hbarras hbarras-duplas">
-      {% for x in d.responsaveis %}
-      <li title="{{ x.nome }}: {{ x.em_aberto }} em aberto, {{ x.encerrados }} encerrados{% if x.tempo is not none %}, tempo médio {{ x.tempo|horas }}{% endif %}">
-        <span class="hbarra-rotulo">{{ x.nome }}{% if x.tempo is not none %}<span class="subtitulo">média {{ x.tempo|horas }}</span>{% endif %}</span>
-        <span class="hbarra-par">
-          <span class="hbarra-trilho"><span class="hbarra g-s1-bg" style="width: {{ (100 * x.em_aberto / mxr)|round(1) if mxr else 0 }}%"></span></span>
-          <span class="hbarra-trilho"><span class="hbarra g-s2-bg" style="width: {{ (100 * x.encerrados / mxr)|round(1) if mxr else 0 }}%"></span></span>
-        </span>
-        <span class="hbarra-valor">{{ x.em_aberto }}<br>{{ x.encerrados }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="suave">Nenhum chamado com responsável no período.</p>{% endif %}
-</div>
-
 {% elif aba == 'demanda' %}
 <div class="cartao grafico">
   <h2 class="cartao-titulo">Por categoria</h2>
@@ -262,6 +281,28 @@
   <p class="suave grafico-sub">O gráfico mostra os abertos no período; tempo médio dos encerrados no período, em horas de expediente.</p>
   {% else %}<p class="suave">Nenhum chamado no período.</p>{% endif %}
 </div>
+
+{% if usuario.ve_setor %}
+<div class="cartao grafico">
+  <h2 class="cartao-titulo">Setores que mais abrem chamados</h2>
+  <p class="suave grafico-sub">Abertos no período pelo setor de quem pediu, comparados ao período anterior</p>
+  {% if d.setores_abrem %}
+  {% set mxs = d.setores_abrem|map(attribute='n')|max %}
+  <ul class="hbarras hbarras-setores">
+    {% for x in d.setores_abrem %}
+    <li title="{{ x.nome }}: {{ x.n }} no período, {{ x.ant }} no anterior">
+      <span class="hbarra-rotulo">{{ x.nome }}</span>
+      <span class="hbarra-trilho"><span class="hbarra g-s1-bg" style="width: {{ (100 * x.n / mxs)|round(1) }}%"></span></span>
+      <span class="hbarra-valor">{{ x.n }}</span>
+      <span class="setor-var {{ 'variacao-ruim' if x.n > x.ant else ('variacao-boa' if x.n < x.ant) }}">
+        {%- if not x.ant %}novo{% elif x.n > x.ant %}▲ {{ x.n - x.ant }}{% elif x.n < x.ant %}▼ {{ x.ant - x.n }}{% else %}={% endif -%}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="suave">Nenhum chamado aberto no período.</p>{% endif %}
+</div>
+{% endif %}
 
 <div class="cartao grafico">
   <h2 class="cartao-titulo">Em aberto por {{ 'setor' if d.por_destino else 'setor de quem pediu' }} e prioridade</h2>

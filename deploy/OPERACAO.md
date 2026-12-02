@@ -214,7 +214,7 @@ Arquivos aceitos: PDF, Word, Excel, PowerPoint, texto e imagens, até o limite `
 
 ## Indicadores e relatório
 
-- **Indicadores** (antigo Painel): abas Visão geral, SLA, Equipe, Demanda e Qualidade. O quadro
+- **Indicadores** (antigo Painel): abas Visão geral, SLA, Demanda e Qualidade. O quadro
   **Atenção agora** mostra o que precisa de ação hoje. Números do setor (ou de todos, para o admin, com
   filtro de setor) nos últimos 30 ou 90 dias, 12 meses, este mês, mês anterior ou um período
   personalizado: em aberto, sem responsável, abertos e encerrados no período e o **tempo

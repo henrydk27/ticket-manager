@@ -820,6 +820,48 @@ def _medias(fechados: list[Chamado]) -> tuple[float | None, float | None, int]:
     return tempo, satisf, len(avaliados)
 
 
+_RE_STATUS = re.compile(r'Status alterado (?:automaticamente )?de "([^"]+)" para "([^"]+)"')
+
+
+def primeiro_atendimento(c: Chamado) -> datetime | None:
+    """Primeira ação de quem atende (comentário, status, encaminhamento). Nos chamados com SLA é o
+    momento registrado pelo relógio; nos demais, o primeiro registro de alguém que não é quem abriu."""
+    if c.primeiro_atendimento_em:
+        return c.primeiro_atendimento_em
+    return next((m.criado_em for m in c.comentarios if m.autor_id != c.solicitante_id), None)
+
+
+def segundos_aguardando(c: Chamado, ate: datetime) -> float:
+    """Tempo de expediente em "Aguardando usuário", pelos registros de mudança de status."""
+    total, desde = 0.0, None
+    for m in c.comentarios:
+        r = _RE_STATUS.match(m.texto) if m.evento else None
+        if not r:
+            continue
+        anterior, novo = r.groups()
+        if novo == STATUS_AGUARDANDO and desde is None:
+            desde = m.criado_em
+        elif anterior == STATUS_AGUARDANDO and desde is not None:
+            total += segundos_expediente(desde, min(m.criado_em, ate))
+            desde = None
+    if desde is not None:
+        total += segundos_expediente(desde, ate)
+    return total
+
+
+def _media(valores: list[float]) -> float | None:
+    return sum(valores) / len(valores) if valores else None
+
+
+def _horas_primeiro_atendimento(chamados: list[Chamado]) -> list[float]:
+    horas = []
+    for c in chamados:
+        momento = primeiro_atendimento(c)
+        if momento and c.aberto_em:
+            horas.append(segundos_expediente(c.aberto_em, max(momento, c.aberto_em)) / 3600)
+    return horas
+
+
 def indicadores(s: Session, inicio: datetime, fim: datetime, usuario: Usuario, setor: str | None = None) -> dict:
     """Tudo o que o painel e o PDF do relatório mostram, para o período [inicio, fim).
 
@@ -918,6 +960,28 @@ def indicadores(s: Session, inicio: datetime, fim: datetime, usuario: Usuario, s
             return None
         return 100 * (atual - anterior) / anterior
 
+    # tempo até o 1º atendimento (abertos no período) e comparação com o período anterior
+    novos_ant_lista = [c for c in todos if ini_ant <= c.aberto_em < inicio]
+    atend = _media(_horas_primeiro_atendimento(novos))
+    atend_ant = _media(_horas_primeiro_atendimento(novos_ant_lista))
+
+    # tempos dos encerrados no período, por prioridade: 1º atendimento, solução e espera pelo usuário
+    def tempos(lista: list[Chamado]) -> dict:
+        solucao = [segundos_expediente(c.aberto_em, c.fechado_em) / 3600 for c in lista]
+        espera = [segundos_aguardando(c, c.fechado_em) / 3600 for c in lista]
+        return {"n": len(lista), "atendimento": _media(_horas_primeiro_atendimento(lista)),
+                "solucao": _media(solucao), "espera": _media(espera),
+                "espera_pct": 100 * sum(espera) / sum(solucao) if sum(solucao) else None}
+    por_prioridade = [dict(tempos([c for c in fechados if c.prioridade == p]), nome=p) for p in PRIORIDADES]
+    tempos_total = tempos(fechados)
+    espera_ant = tempos(fechados_ant)["espera_pct"]
+
+    # setores de quem pediu: abertos no período e no anterior
+    cont, cont_ant = Counter(c.setor for c in novos), Counter(c.setor for c in novos_ant_lista)
+    setores_abrem = [{"nome": nome, "n": n, "ant": cont_ant.get(nome, 0),
+                      "var": variacao(n, cont_ant.get(nome, 0))}
+                     for nome, n in sorted(cont.items(), key=lambda x: (-x[1], x[0]))[:10]]
+
     return {
         "resumo": {
             "abertos": len(abertos),
@@ -926,7 +990,11 @@ def indicadores(s: Session, inicio: datetime, fim: datetime, usuario: Usuario, s
             "fechados": len(fechados), "fechados_var": variacao(len(fechados), len(fechados_ant)),
             "tempo_medio": tempo, "tempo_var": variacao(tempo, tempo_ant),
             "satisfacao": satisf, "satisfacao_ant": satisf_ant, "avaliacoes": n_aval,
+            "atendimento": atend, "atendimento_var": variacao(atend, atend_ant),
         },
+        "tempos": {"prioridades": por_prioridade, "total": tempos_total,
+                   "espera_pct_ant": espera_ant},
+        "setores_abrem": setores_abrem,
         "serie": serie, "agrupamento": "semana" if duracao.days <= 95 else "mês",
         "por_status": [(st, sum(1 for c in abertos if c.status == st)) for st in STATUS if st != STATUS_FECHADO],
         "idade": [(r, n) for (r, _l), n in zip(FAIXAS_IDADE, idades)],
