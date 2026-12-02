@@ -121,12 +121,20 @@ no prazo de aviso; as atrasadas também entram no e-mail semanal do CPD.
 
 ### Pesquisa de satisfação da T.I
 
-Abre sozinha no **1º dia útil de junho e de dezembro** (pelo comando diário abaixo, sem linha nova no
-cron), fica aberta **7 dias** e vai para todas as contas ativas fora da T.I: convite por e-mail, aviso
-"✎ Pesquisa" no topo do sistema e **um lembrete** no 5º dia para quem ainda não respondeu. É
+Abre sozinha em **1º de junho e 1º de dezembro**, fica aberta **30 dias** e vai para todas as contas
+ativas fora da T.I: convite por e-mail, aviso "✎ Pesquisa" no topo do sistema e **lembrete a cada 6 dias**
+para quem ainda não respondeu (inclusive no fim de semana: na segunda a pessoa vê). Quem faz isso é o
+comando `avisos-pesquisa`, que roda **todo dia** às 8h, no cron do `ticketapp`:
+
+```
+0 8 * * * cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py avisos-pesquisa
+```
+
+ É
 identificada e só o administrador vê o resultado: **Indicadores → Qualidade → Pesquisas de satisfação** (nota média, NPS,
 gráficos, respostas com nome e comentário, Excel e PDF). Lá também dá para **abrir uma pesquisa agora**
-ou **encerrar antes do prazo**. Meses e prazo ficam em `MESES` e `PRAZO_DIAS` em `app/pesquisas.py`.
+ou **encerrar antes do prazo**. Meses, prazo e intervalo dos lembretes ficam em `MESES`, `PRAZO_DIAS` e
+`INTERVALO_LEMBRETE_DIAS` em `app/pesquisas.py`.
 
 ### Lembrete de avaliação (sextas)
 
@@ -140,10 +148,9 @@ pendente, aparece **★ Avaliar** no topo. Agende no cron do usuário do serviç
 0 9 * * 5 cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py lembrar-avaliacoes
 ```
 
-### Avisos diários (tarefas da T.I e pesquisa)
+### Avisos diários (tarefas da T.I)
 
-O comando diário manda os avisos das **Tarefas da T.I** e abre e lembra a **pesquisa de satisfação**.
-Agende de segunda a sexta às 8h, no mesmo cron:
+O comando diário manda os avisos das **Tarefas da T.I**. Agende de segunda a sexta às 8h, no mesmo cron:
 
 ```
 0 8 * * 1-5 cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py avisos-diarios

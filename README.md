@@ -45,8 +45,9 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
   (pedido ou dúvida). Só a T.I (administradores e quem atende a T.I) reclassifica no chamado, inclusive
   como **Problema** (causa de incidentes que se repetem); a mudança fica no histórico. A lista filtra por
   categoria e ela aparece nos e-mails, no relatório e nos indicadores.
-- **Pesquisa de satisfação da T.I** (identificada): abre sozinha em 1º de junho e 1º de dezembro, por 7 dias,
-  para todas as contas ativas fora da T.I (convite por e-mail, aviso no sistema e um lembrete). Três perguntas:
+- **Pesquisa de satisfação da T.I** (identificada): abre sozinha em 1º de junho e 1º de dezembro, por 30 dias,
+  para todas as contas ativas fora da T.I (convite por e-mail, aviso no sistema e lembrete a cada 6 dias
+  para quem não respondeu; `python manage.py avisos-pesquisa`, todo dia no cron). Três perguntas:
   chamados resolvidos, nota de 0 a 10 e sugestão. Resultado só para o administrador (Indicadores → Qualidade → Pesquisas de
   satisfação): nota média, NPS, gráficos, respostas com nome, comparação com a anterior, Excel e PDF.
 - **Prioridade por impacto × urgência (ITIL):** quem abre responde "quem está sendo afetado?" e "quanto isso
@@ -191,7 +192,7 @@ Para rodar contra um PostgreSQL local: copie `config.example.ini` para `config.i
 | `app/templates/`, `app/static/` | HTML, CSS e JavaScript (sem build, sem CDN); `tema.js` aplica claro/escuro e a cor |
 | `app/temas.py` | temas de cor (cor × intensidade × claro/escuro); gera `static/cores.css` (`python -m app.temas`) |
 | `migracoes/` | versões da estrutura do banco (Alembic) |
-| `manage.py` | `migrar`, `criar-admin`, `tornar-admin`, `testar-email`, `avisar-semanal`, `avisos-diarios`, `lembrar-avaliacoes`, `verificar-sla` |
+| `manage.py` | `migrar`, `criar-admin`, `tornar-admin`, `testar-email`, `avisar-semanal`, `avisos-diarios`, `avisos-pesquisa`, `lembrar-avaliacoes`, `verificar-sla` |
 | `wsgi.py` | ponto de entrada do Gunicorn |
 | `deploy/` | serviço systemd, Nginx, backup e guia de instalação |
 | `tests/` | testes, dados de exemplo e modo demonstração |

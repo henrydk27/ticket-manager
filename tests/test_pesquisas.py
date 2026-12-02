@@ -27,7 +27,7 @@ def test_abrir_responder_e_resultado(client, s, app, contas, emails):
     r = client.post("/pesquisas/abrir", data={"csrf": csrf(client, "/pesquisas")}, follow_redirects=True)
     assert "Pesquisa aberta até" in r.get_data(as_text=True)
     p = pesquisas.aberta(s)
-    assert p.encerra_em == date.today() + timedelta(days=6) and p.convidados == len(pesquisas.participantes(s))
+    assert p.encerra_em == date.today() + timedelta(days=29) and p.convidados == len(pesquisas.participantes(s))
     convites = [m for m in emails if "Pesquisa de satisfação" in m.assunto]
     assert {m.para for m in convites} == {u.email for u in pesquisas.participantes(s)}
     assert "/pesquisa" in convites[0].html
@@ -79,15 +79,18 @@ def test_rotina_abre_em_junho_e_dezembro_e_lembra(s, app, contas):
     p.aberta_em = datetime(2026, 12, 1, 8)
     s.commit()
     assert not pesquisas.deve_abrir(s, date(2026, 12, 2))                # já abriu neste mês
-    assert pesquisas.a_lembrar(s, date(2026, 12, 4))[0] is None          # cedo para o lembrete
-    p2, faltam = pesquisas.a_lembrar(s, date(2026, 12, 5))
+    assert p.encerra_em == date(2026, 12, 30)                             # 30 dias
+    assert pesquisas.a_lembrar(s, date(2026, 12, 6))[0] is None          # cedo para o lembrete
+    p2, faltam = pesquisas.a_lembrar(s, date(2026, 12, 7))               # 6 dias depois de abrir
     assert p2.id == p.id and {u.login for u in faltam} == {u.login for u in pesquisas.participantes(s)}
     with app.test_request_context():
         msg = notificacoes.mensagem_pesquisa(faltam[0], p2, lembrete=True)
-    assert "Lembrete" in msg.assunto and "07/12" in msg.assunto
-    pesquisas.marcar_lembrete(s, p2)
-    assert pesquisas.a_lembrar(s, date(2026, 12, 6))[0] is None          # um lembrete só
-    assert pesquisas.aberta(s, date(2026, 12, 7)) and pesquisas.aberta(s, date(2026, 12, 8)) is None
+    assert "Lembrete" in msg.assunto and "30/12" in msg.assunto
+    p2.lembrete_em = datetime(2026, 12, 7, 8)
+    s.commit()
+    assert pesquisas.a_lembrar(s, date(2026, 12, 12))[0] is None         # espera mais 6 dias
+    assert pesquisas.a_lembrar(s, date(2026, 12, 13))[0] is not None     # domingo também
+    assert pesquisas.aberta(s, date(2026, 12, 30)) and pesquisas.aberta(s, date(2026, 12, 31)) is None
 
 
 def test_pesquisa_identificada_guarda_quem_respondeu(client, s, contas):

@@ -5,7 +5,8 @@
     python manage.py tornar-admin LOGIN     promove uma conta existente a administrador
     python manage.py testar-email DESTINO   envia um e-mail de teste (confere a seção [email])
     python manage.py avisar-semanal         resumo semanal ao CPD: preventivas, contratos e tarefas (agendar no cron)
-    python manage.py avisos-diarios         tarefas da T.I e pesquisa semestral (cron, dias úteis)
+    python manage.py avisos-diarios         avisos das tarefas da T.I (cron, dias úteis)
+    python manage.py avisos-pesquisa        abre a pesquisa semestral e lembra a cada 6 dias (cron, todo dia)
     python manage.py lembrar-avaliacoes     lembrete de chamados encerrados sem avaliação (cron, sextas)
     python manage.py verificar-sla          alertas de SLA em risco/estourado (cron a cada 15 min no expediente)
 """
@@ -115,8 +116,9 @@ def avisar_semanal() -> None:
 
 def avisos_diarios() -> None:
     """Avisos do dia por e-mail: tarefas da T.I atrasadas, de hoje ou no prazo de aviso (para o
-    responsável ou toda a T.I) e a pesquisa semestral. O lembrete de avaliação é semanal (lembrar_avaliacoes)."""
-    from app import create_app, notificacoes, pesquisas, servicos, tarefas
+    responsável ou toda a T.I). A pesquisa tem o próprio comando (avisos_pesquisa, todo dia) e o
+    lembrete de avaliação é semanal (lembrar_avaliacoes)."""
+    from app import create_app, notificacoes, tarefas
     from app.config import carregar_config
     from app.correio import enviar_sincrono
 
@@ -143,20 +145,51 @@ def avisos_diarios() -> None:
         try:
             avisos_tarefas = sum(enviar(u, notificacoes.mensagem_tarefas(u, itens))
                                  for u, itens in tarefas.avisos_do_dia(s).items())
-            convites = lembretes_pesquisa = 0
+            print(f"Avisos de tarefas: {avisos_tarefas}" + (f" · falhas: {falhas}" if falhas else ""))
+        finally:
+            s.close()
+
+
+def avisos_pesquisa() -> None:
+    """Todo dia (cron, inclusive fim de semana): abre a pesquisa de satisfação em junho e dezembro e,
+    enquanto estiver aberta, lembra quem não respondeu a cada 6 dias."""
+    from app import create_app, notificacoes, pesquisas
+    from app.config import carregar_config
+    from app.correio import enviar_sincrono
+
+    cfg = carregar_config()
+    if not cfg.email.ativo:
+        sys.exit("E-mail desligado: preencha host e remetente na seção [email] do config.ini.")
+    app = create_app(cfg)
+    with app.test_request_context(base_url=cfg.email.url_site or "http://localhost"):
+        s = app.extensions["sessoes"]()
+        falhas = 0
+
+        def enviar(u, msg) -> bool:
+            nonlocal falhas
+            if msg is None:
+                return False
+            try:
+                enviar_sincrono(cfg.email, msg)
+            except Exception as e:          # um e-mail com problema não impede os outros
+                falhas += 1
+                print(f"Falhou para {u.login}: {type(e).__name__}: {e}")
+                return False
+            return True
+
+        try:
             hoje = date.today()
+            convites = lembretes = 0
             if pesquisas.deve_abrir(s, hoje):
                 p = pesquisas.abrir(s, hoje=hoje)
                 convites = sum(enviar(u, notificacoes.mensagem_pesquisa(u, p)) for u in pesquisas.participantes(s))
                 print(f"Pesquisa de satisfação aberta até {p.encerra_em:%d/%m/%Y}.")
             p, faltam = pesquisas.a_lembrar(s, hoje)
             if p is not None:
-                lembretes_pesquisa = sum(enviar(u, notificacoes.mensagem_pesquisa(u, p, lembrete=True)) for u in faltam)
+                lembretes = sum(enviar(u, notificacoes.mensagem_pesquisa(u, p, lembrete=True)) for u in faltam)
                 pesquisas.marcar_lembrete(s, p)
-            print(f"Avisos de tarefas: {avisos_tarefas}"
-                  + (f" · convites da pesquisa: {convites}" if convites else "")
-                  + (f" · lembretes da pesquisa: {lembretes_pesquisa}" if lembretes_pesquisa else "")
-                  + (f" · falhas: {falhas}" if falhas else ""))
+            if convites or lembretes or falhas:
+                print(f"Pesquisa: convites {convites} · lembretes {lembretes}" + (f" · falhas: {falhas}" if falhas else ""))
         finally:
             s.close()
 
@@ -237,7 +270,8 @@ def main() -> None:
     sub.add_parser("testar-email", help="envia um e-mail de teste").add_argument("destino")
     sub.add_parser("avisar-semanal", help="resumo semanal ao CPD: preventivas, contratos e tarefas")
     sub.add_parser("avisar-preventivas", help="mesmo que avisar-semanal (nome antigo)")
-    sub.add_parser("avisos-diarios", help="tarefas da T.I e pesquisa semestral (dias úteis)")
+    sub.add_parser("avisos-diarios", help="avisos das tarefas da T.I (dias úteis)")
+    sub.add_parser("avisos-pesquisa", help="abre a pesquisa semestral e lembra a cada 6 dias (todo dia)")
     sub.add_parser("lembrar-avaliacoes", help="lembrete de chamados encerrados sem avaliação (sextas)")
     sub.add_parser("verificar-sla", help="alertas de SLA em risco/estourado (a cada 15 min)")
     a = p.parse_args()
@@ -248,6 +282,7 @@ def main() -> None:
      "avisar-semanal": lambda: avisar_semanal(),
      "avisar-preventivas": lambda: avisar_semanal(),
      "avisos-diarios": lambda: avisos_diarios(),
+     "avisos-pesquisa": lambda: avisos_pesquisa(),
      "lembrar-avaliacoes": lambda: lembrar_avaliacoes(),
      "verificar-sla": lambda: verificar_sla()}[a.comando]()
 

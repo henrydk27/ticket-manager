@@ -1,7 +1,8 @@
 """Pesquisa de satisfação com a T.I, duas vezes por ano.
 
-Abre sozinha no comando diário (manage.py avisos-diarios) a partir de 1º de junho e 1º de dezembro,
-fica aberta PRAZO_DIAS dias e manda um lembrete a quem não respondeu. É identificada (guarda quem
+Abre sozinha no comando diário (manage.py avisos-pesquisa, todos os dias) a partir de 1º de junho e
+1º de dezembro, fica aberta PRAZO_DIAS dias e manda lembrete a quem não respondeu a cada
+INTERVALO_LEMBRETE_DIAS dias (inclusive no fim de semana: na segunda a pessoa vê). É identificada (guarda quem
 respondeu) e só o administrador vê o resultado. Quem é da T.I (e os administradores) não responde.
 """
 
@@ -15,8 +16,8 @@ from .modelos import SETOR_TI, Pesquisa, RespostaPesquisa, Usuario, agora
 from .servicos import ErroValidacao
 
 MESES = (6, 12)              # junho e dezembro
-PRAZO_DIAS = 7               # aberta do dia da abertura até 6 dias depois (7 dias)
-LEMBRETE_APOS_DIAS = 4       # lembrete a quem ainda não respondeu (3 dias antes de fechar)
+PRAZO_DIAS = 30              # aberta do dia da abertura até 29 dias depois (30 dias)
+INTERVALO_LEMBRETE_DIAS = 6  # lembrete a quem ainda não respondeu, a cada 6 dias (fim de semana também)
 RESOLVIDOS = {
     "todos": "Sim, todos",
     "maioria": "A maioria",
@@ -149,7 +150,8 @@ def resultado(p: Pesquisa) -> Resultado:
 # ─── rotina diária ──────────────────────────────────────────────────────────
 
 def deve_abrir(s: Session, hoje: date) -> bool:
-    """Em junho e dezembro, do dia 1 ao 7 (o cron roda só em dias úteis), se ainda não abriu neste mês."""
+    """Em junho e dezembro, do dia 1 ao 7 (folga caso o comando não rode no dia 1), se ainda não abriu
+    neste mês."""
     if hoje.month not in MESES or hoje.day > 7 or aberta(s, hoje):
         return False
     return s.scalar(select(Pesquisa.id).where(extract("year", Pesquisa.aberta_em) == hoje.year,
@@ -157,9 +159,13 @@ def deve_abrir(s: Session, hoje: date) -> bool:
 
 
 def a_lembrar(s: Session, hoje: date) -> tuple[Pesquisa | None, list[Usuario]]:
-    """Pesquisa aberta que já está na hora do lembrete (uma vez só) e quem ainda não respondeu."""
+    """Pesquisa aberta que já está na hora do lembrete (6 dias depois da abertura ou do último lembrete)
+    e quem ainda não respondeu."""
     p = aberta(s, hoje)
-    if p is None or p.lembrete_em is not None or hoje < p.aberta_em.date() + timedelta(days=LEMBRETE_APOS_DIAS):
+    if p is None:
+        return None, []
+    ultimo = (p.lembrete_em or p.aberta_em).date()
+    if hoje < ultimo + timedelta(days=INTERVALO_LEMBRETE_DIAS):
         return None, []
     responderam = {r.usuario_id for r in p.respostas}
     return p, [u for u in participantes(s) if u.id not in responderam]
