@@ -923,22 +923,24 @@ def test_lembrete_de_avaliacao(client, s, app, contas):
 
     pend = servicos.lembretes_de_avaliacao(s)
     ana = usuario(s, "ana")
-    assert list(pend) == [ana] and [c.id for c in pend[ana]] == [a.id]
+    hoje = agora_.replace(hour=0, minute=0, second=0)
+    # entra o encerrado antes de hoje; o encerrado hoje fica para a próxima sexta
+    esperado = [x.id for x in (a, b) if x.fechado_em < hoje]
+    assert list(pend) == [ana] and [c.id for c in pend[ana]] == esperado
     with app.test_request_context():
         msg = notificacoes.mensagem_lembrete_avaliacao(ana, pend[ana])
-    assert msg.para == "ana@empresa.com.br" and f"#{a.id}" in msg.assunto and "/avaliacoes" in msg.texto
+    assert msg.para == "ana@empresa.com.br" and "/avaliacoes" in msg.texto and "Regular ou Ruim" in msg.texto
 
+    # sem limite de lembretes: continua lembrando toda semana até avaliar
     servicos.registrar_lembretes(s, pend[ana])
-    assert servicos.lembretes_de_avaliacao(s) == {}           # espera 3 dias para o próximo
+    servicos.registrar_lembretes(s, pend[ana])
+    servicos.registrar_lembretes(s, pend[ana])
+    assert [c.id for c in servicos.lembretes_de_avaliacao(s)[usuario(s, "ana")]] == esperado
+    assert chamado(s, "Impressora do fiscal não imprime").lembretes_avaliacao == 3
     a = chamado(s, "Impressora do fiscal não imprime")
-    a.ultimo_lembrete_em = agora_ - td(days=4)
+    a.avaliacao = "Bom"
     s.commit()
-    assert [c.id for c in servicos.lembretes_de_avaliacao(s)[usuario(s, "ana")]] == [a.id]
-    servicos.registrar_lembretes(s, [a])
-    a = chamado(s, "Impressora do fiscal não imprime")
-    a.ultimo_lembrete_em = agora_ - td(days=10)
-    s.commit()
-    assert servicos.lembretes_de_avaliacao(s) == {}           # no máximo 2 lembretes
+    assert a.id not in [c.id for cs in servicos.lembretes_de_avaliacao(s).values() for c in cs]
 
     # aviso fixo no topo enquanto houver pendente
     entrar(client, "ana", "ana12345")

@@ -744,25 +744,18 @@ def avaliacoes_pendentes(s: Session, usuario: Usuario) -> list[Chamado]:
 
 
 # Lembrete de avaliação: 1 dia depois de encerrar e mais um 3 dias depois (no máximo 2)
-LEMBRETE_PRIMEIRO_DIAS, LEMBRETE_INTERVALO_DIAS, LEMBRETES_MAXIMO = 1, 3, 2
-
-
 def lembretes_de_avaliacao(s: Session) -> dict[Usuario, list[Chamado]]:
-    """Chamados encerrados sem avaliação que já podem receber lembrete, por solicitante."""
-    agora_ = agora()
+    """Lembrete semanal (toda sexta, manage.py lembrar-avaliacoes): todos os chamados encerrados e ainda
+    sem avaliação, por quem abriu. Os encerrados hoje ficam para a semana seguinte."""
+    hoje = datetime.combine(agora().date(), datetime.min.time())
     candidatos = s.scalars(select(Chamado).where(
-        Chamado.status == STATUS_FECHADO, Chamado.avaliacao.is_(None),
-        Chamado.fechado_em <= agora_ - timedelta(days=LEMBRETE_PRIMEIRO_DIAS),
-        Chamado.lembretes_avaliacao < LEMBRETES_MAXIMO,
+        Chamado.status == STATUS_FECHADO, Chamado.avaliacao.is_(None), Chamado.fechado_em < hoje,
     ).order_by(Chamado.fechado_em)).unique()
     por_pessoa: dict[Usuario, list[Chamado]] = defaultdict(list)
     for c in candidatos:
         u = c.solicitante
-        if not (u.ativo and u.email):
-            continue
-        if c.ultimo_lembrete_em and agora_ - c.ultimo_lembrete_em < timedelta(days=LEMBRETE_INTERVALO_DIAS):
-            continue
-        por_pessoa[u].append(c)
+        if u.ativo and u.email:
+            por_pessoa[u].append(c)
     return dict(por_pessoa)
 
 

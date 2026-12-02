@@ -63,8 +63,9 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 - **Avaliação com comentário:** ao avaliar como **Regular** ou **Ruim**, quem pediu precisa escrever o que
   não foi bom ou uma sugestão de melhoria. O comentário aparece no chamado, em Indicadores → Qualidade e
   no Excel do relatório. Avaliação **Ruim** manda e-mail na hora para o responsável e o CPD, com o comentário.
-- **Lembrete de avaliação:** quem não avaliou um chamado encerrado recebe até 2 e-mails (1 e 4 dias
-  depois) e vê **★ Avaliar** no topo do sistema (`python manage.py avisos-diarios`, agendado no cron).
+- **Lembrete de avaliação:** **toda sexta**, quem tem chamado encerrado sem avaliação recebe um e-mail
+  com a lista de todos eles, até avaliar; no sistema vê **★ Avaliar** no topo
+  (`python manage.py lembrar-avaliacoes`, agendado no cron).
 - **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Demanda e Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o
   usuário há mais de 3 dias úteis, em aberto há mais de 15 dias), cada item abrindo a lista filtrada;
   abre no **mês vigente**, com filtro de mês e ano ou o **ano inteiro**; números (em aberto,
@@ -190,7 +191,7 @@ Para rodar contra um PostgreSQL local: copie `config.example.ini` para `config.i
 | `app/templates/`, `app/static/` | HTML, CSS e JavaScript (sem build, sem CDN); `tema.js` aplica claro/escuro e a cor |
 | `app/temas.py` | temas de cor (cor × intensidade × claro/escuro); gera `static/cores.css` (`python -m app.temas`) |
 | `migracoes/` | versões da estrutura do banco (Alembic) |
-| `manage.py` | `migrar`, `criar-admin`, `tornar-admin`, `testar-email`, `avisar-semanal`, `avisos-diarios`, `verificar-sla` |
+| `manage.py` | `migrar`, `criar-admin`, `tornar-admin`, `testar-email`, `avisar-semanal`, `avisos-diarios`, `lembrar-avaliacoes`, `verificar-sla` |
 | `wsgi.py` | ponto de entrada do Gunicorn |
 | `deploy/` | serviço systemd, Nginx, backup e guia de instalação |
 | `tests/` | testes, dados de exemplo e modo demonstração |

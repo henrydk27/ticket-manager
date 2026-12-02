@@ -10,7 +10,8 @@ Regras: ninguém recebe aviso da própria ação, e só recebe quem tem e-mail e
 - pedido de nova senha  → CPD (config avisos_cpd; vazio = remetente)
 - nova senha liberada   → a própria pessoa, com o passo a passo para entrar
 - conta nova (login)    → CPD
-- avaliação pendente    → quem abriu (até 2 lembretes: python manage.py avisos-diarios)
+- avaliação pendente    → quem abriu, toda sexta, com todos os encerrados sem avaliação
+                          (python manage.py lembrar-avaliacoes)
 - tarefas da T.I        → responsável (ou toda a T.I): atrasadas, do dia e no prazo de aviso
 - pesquisa de satisfação → quem não é da T.I: convite em junho e dezembro e um lembrete
                           (python manage.py avisos-diarios)

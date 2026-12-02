@@ -240,7 +240,7 @@ class Chamado(Base):
     avaliacao: Mapped[str | None] = mapped_column(String(10))
     avaliado_em: Mapped[datetime | None] = mapped_column(DateTime)
     avaliacao_comentario: Mapped[str | None] = mapped_column(Text)   # obrigatório em "Regular" e "Ruim"
-    # lembretes por e-mail para quem abriu avaliar o atendimento (manage.py avisos-diarios)
+    # lembretes por e-mail para quem abriu avaliar o atendimento (manage.py lembrar-avaliacoes, às sextas)
     lembretes_avaliacao: Mapped[int] = mapped_column(Integer, default=0)
     ultimo_lembrete_em: Mapped[datetime | None] = mapped_column(DateTime)
     # SLA (ver app/sla.py). sla_inicio vazio = sem SLA (chamados antigos ou de outros setores).

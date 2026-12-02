@@ -128,19 +128,26 @@ identificada e só o administrador vê o resultado: **Indicadores → Qualidade 
 gráficos, respostas com nome e comentário, Excel e PDF). Lá também dá para **abrir uma pesquisa agora**
 ou **encerrar antes do prazo**. Meses e prazo ficam em `MESES` e `PRAZO_DIAS` em `app/pesquisas.py`.
 
-### Lembrete de avaliação
+### Lembrete de avaliação (sextas)
 
-Quem abriu um chamado e ainda não avaliou o atendimento recebe um e-mail **1 dia** depois do
-encerramento e, se continuar sem avaliar, mais um **3 dias** depois (no máximo 2 por chamado,
-uma mensagem só por pessoa). No sistema, enquanto houver pendente, aparece **★ Avaliar** no topo.
-O mesmo comando diário manda os avisos das **Tarefas da T.I** e abre a **pesquisa de satisfação**. Agende de segunda a sexta às 8h, no
-cron do usuário do serviço (`sudo crontab -u ticketapp -e`):
+**Toda sexta às 9h**, quem tem chamado encerrado e ainda sem avaliação recebe **um e-mail com a lista de
+todos eles** e o botão **Avaliar agora**. Continua recebendo nas sextas seguintes até avaliar. Os
+chamados encerrados no próprio dia ficam para a semana seguinte. No sistema, enquanto houver
+pendente, aparece **★ Avaliar** no topo. Agende no cron do usuário do serviço
+(`sudo crontab -u ticketapp -e`):
+
+```
+0 9 * * 5 cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py lembrar-avaliacoes
+```
+
+### Avisos diários (tarefas da T.I e pesquisa)
+
+O comando diário manda os avisos das **Tarefas da T.I** e abre e lembra a **pesquisa de satisfação**.
+Agende de segunda a sexta às 8h, no mesmo cron:
 
 ```
 0 8 * * 1-5 cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py avisos-diarios
 ```
-
-(Se o cron ainda usa `lembrar-avaliacoes`, o nome antigo, continua funcionando e faz a mesma coisa.)
 
 ### Alertas de SLA (a cada 15 minutos)
 
