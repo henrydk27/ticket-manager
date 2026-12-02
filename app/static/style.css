@@ -675,3 +675,27 @@ a.usuario-nome { color: var(--texto); }
 .matriz-prioridade { width: 100%; table-layout: fixed; }
 .matriz-prioridade th, .matriz-prioridade td { white-space: normal; text-transform: none; letter-spacing: 0; vertical-align: middle; }
 .matriz-prioridade thead th:first-child, .matriz-prioridade tbody th { width: 30%; }
+
+/* Indicadores: abas e quadro "Atenção agora" */
+.subtitulo-pagina { margin: 2px 0 0; }
+.seletor-periodo { flex-wrap: wrap; }
+.seletor-periodo input[type="date"] { width: auto; }
+.abas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--borda); margin: 0 0 16px; }
+.aba { padding: 8px 14px; color: var(--texto-2); text-decoration: none; font-weight: 600;
+       border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.aba:hover { color: var(--texto); }
+.aba.ativa { color: var(--texto); border-bottom-color: var(--marca); }
+.acoes-aba { margin: 0 0 12px; display: flex; justify-content: flex-end; }
+.atencao-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.atencao-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--raio);
+                text-decoration: none; font-weight: 600; border: 1px solid transparent; }
+.atencao-item:hover { text-decoration: underline; }
+.atencao-n { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.atencao-perigo { background: var(--erro-fundo); color: var(--erro-texto); }
+.atencao-alerta { background: var(--st-andamento-f); color: var(--st-andamento-t); }
+.atencao-ok { margin: 0; color: var(--ok-texto); background: var(--ok-fundo); padding: 8px 12px;
+              border-radius: var(--raio); font-weight: 600; display: inline-block; }
+@media (max-width: 640px) {
+  .aba { padding: 8px 10px; }
+  .atencao-item { width: 100%; }
+}

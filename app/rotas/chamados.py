@@ -48,6 +48,8 @@ def _filtros_da_url() -> servicos.Filtros:
         setor=a.get("setor", "") if a.get("setor") in SETORES else "",
         categoria=a.get("categoria", "") if a.get("categoria") in CATEGORIAS else "",
         sla=a.get("sla", "") if a.get("sla") in servicos.FILTROS_SLA else "",
+        parado=a.get("parado", "") if a.get("parado") in servicos.FILTROS_PARADO else "",
+        sem_responsavel=a.get("responsavel") == "nenhum",
         ordenar=a.get("ordenar", "id"),
         direcao="asc" if a.get("direcao") == "asc" else "desc",
         pagina=pagina,
@@ -102,6 +104,7 @@ def lista():
         anexos=servicos.contar_anexos(db(), [c.id for c in chamados]),
         pendentes=len(servicos.avaliacoes_pendentes(db(), g.usuario)),
         relogio={c.id: sla.principal(c) for c in chamados}, FILTROS_SLA=servicos.FILTROS_SLA,
+        FILTROS_PARADO=servicos.FILTROS_PARADO,
     )
 
 

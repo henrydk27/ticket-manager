@@ -1,4 +1,4 @@
-"""Painel e relatório (quem atende) e gestão de usuários (administrador)."""
+"""Indicadores e relatório (quem atende) e gestão de usuários (administrador)."""
 
 from datetime import date, datetime, timedelta
 
@@ -7,12 +7,49 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
 
 from .. import exportacao, notificacoes, servicos, sla
 from ..banco import db
-from ..modelos import PAPEIS, SETORES, Usuario
+from ..modelos import PAPEIS, SETOR_TI, SETORES, Usuario, agora
 from ..seguranca import admin_obrigatorio, login_obrigatorio, supervisor_obrigatorio
 
 bp = Blueprint("admin", __name__)
 
-PERIODOS = {30: "Últimos 30 dias", 90: "Últimos 90 dias", 365: "Últimos 12 meses"}
+PERIODOS = {"30": "Últimos 30 dias", "90": "Últimos 90 dias", "365": "Últimos 12 meses",
+            "mes": "Este mês", "mes_anterior": "Mês anterior", "personalizado": "Personalizado"}
+PERIODO_MAXIMO_DIAS = 3 * 366
+ABAS = {"geral": "Visão geral", "sla": "SLA", "equipe": "Equipe", "demanda": "Demanda", "qualidade": "Qualidade"}
+
+
+def _data(texto: str | None) -> date | None:
+    try:
+        return date.fromisoformat(texto or "")
+    except ValueError:
+        return None
+
+
+def _periodo_indicadores() -> dict:
+    """Período dos indicadores (?periodo=, ou ?dias= dos links antigos). Fim exclusivo."""
+    a = request.args
+    chave = a.get("periodo") or a.get("dias") or "30"
+    chave = chave if chave in PERIODOS else "30"
+    momento = agora()
+    hoje = momento.date()
+    fim = momento + timedelta(seconds=1)
+    if chave == "mes":
+        inicio = datetime(hoje.year, hoje.month, 1)
+    elif chave == "mes_anterior":
+        fim = datetime(hoje.year, hoje.month, 1)
+        inicio = (fim - timedelta(days=1)).replace(day=1)
+    elif chave == "personalizado":
+        ate = min(_data(a.get("ate")) or hoje, hoje)
+        de = _data(a.get("de")) or ate - timedelta(days=29)
+        if de > ate:
+            de, ate = ate, de
+        de = max(de, ate - timedelta(days=PERIODO_MAXIMO_DIAS))
+        inicio, fim = datetime.combine(de, datetime.min.time()), datetime.combine(ate + timedelta(days=1), datetime.min.time())
+    else:
+        inicio = fim - timedelta(days=int(chave))
+    ultimo = (fim - timedelta(seconds=1)).date()
+    return {"chave": chave, "inicio": inicio, "fim": fim, "de": inicio.date(), "ate": ultimo,
+            "texto": f"{inicio:%d/%m/%Y} a {ultimo:%d/%m/%Y}" if inicio.date() != ultimo else f"{ultimo:%d/%m/%Y}"}
 
 
 def _setor_do_filtro() -> str | None:
@@ -24,16 +61,34 @@ def _setor_do_filtro() -> str | None:
 @bp.route("/painel")
 @login_obrigatorio
 def painel():
-    try:
-        dias = int(request.args.get("dias", 30))
-    except ValueError:
-        dias = 30
-    if dias not in PERIODOS:
-        dias = 30
+    """Endereço antigo: os favoritos continuam funcionando."""
+    return redirect(url_for("admin.indicadores", **request.args), 301)
+
+
+@bp.route("/indicadores")
+@login_obrigatorio
+def indicadores():
     setor = _setor_do_filtro()
-    return render_template("admin/painel.html", d=servicos.painel(db(), dias, g.usuario, setor),
-                           dias=dias, PERIODOS=PERIODOS, setor=setor,
-                           setores=list(servicos.atendentes_por_setor(db())))
+    per = _periodo_indicadores()
+    u = g.usuario
+    abas = dict(ABAS)
+    if not (u.is_admin or u.setor == SETOR_TI):       # SLA só existe nos chamados da T.I
+        abas.pop("sla")
+    if not u.ve_setor:                                  # quem só abre chamados vê os próprios
+        abas.pop("equipe")
+    aba = request.args.get("aba", "geral")
+    aba = aba if aba in abas else "geral"
+    # parâmetros do filtro, repassados às abas
+    filtro = {"periodo": per["chave"]}
+    if setor:
+        filtro["setor"] = setor
+    if per["chave"] == "personalizado":
+        filtro.update(de=per["de"].isoformat(), ate=per["ate"].isoformat())
+    return render_template(
+        "admin/indicadores.html", d=servicos.indicadores(db(), per["inicio"], per["fim"], u, setor),
+        atencao=servicos.atencao(db(), u, setor) if aba == "geral" else [],
+        per=per, PERIODOS=PERIODOS, setor=setor, abas=abas, aba=aba, filtro=filtro,
+        setores=list(servicos.atendentes_por_setor(db())))
 
 
 # ─── USUÁRIOS ───────────────────────────────────────────────────────────────

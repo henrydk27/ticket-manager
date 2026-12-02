@@ -158,7 +158,7 @@ def test_lista_painel_e_relatorio(client, s, contas):
     assert f"#{atrasado.id}" in html and "1 encontrado" in html
     html = client.get(f"/chamados/{atrasado.id}").get_data(as_text=True)
     assert "Primeiro atendimento" in html and "Estourado há" in html
-    assert "SLA da T.I" in client.get("/painel").get_data(as_text=True)
+    assert "SLA da T.I" in client.get("/indicadores?aba=sla").get_data(as_text=True)
     servicos.alterar_status(s, atrasado, STATUS_FECHADO, usuario(s, "carlos"))
     sair(client)
     entrar(client, "admin", "admin123")

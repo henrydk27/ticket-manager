@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Metas de SLA{% endblock %}
 {% block conteudo %}
-<p class="migalha"><a href="{{ url_for('admin.painel') }}">‹ Painel</a></p>
+<p class="migalha"><a href="{{ url_for('admin.indicadores') }}">‹ Indicadores</a></p>
 <div class="cabecalho">
   <div>
     <h1>Metas de SLA da T.I</h1>
@@ -32,7 +32,7 @@
     Mudar as metas não altera os chamados já abertos: cada chamado guarda a meta que valia quando foi aberto
     (ou quando a T.I mudou a categoria ou a prioridade).</p>
   <div class="acoes">
-    <a class="botao" href="{{ url_for('admin.painel') }}">Cancelar</a>
+    <a class="botao" href="{{ url_for('admin.indicadores', aba='sla') }}">Cancelar</a>
     <button class="botao botao-primario" type="submit">Salvar metas</button>
   </div>
 </form>

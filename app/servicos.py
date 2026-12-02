@@ -426,7 +426,38 @@ VISOES = {
 }
 
 
-FILTROS_SLA = {"risco": "SLA em risco ou estourado", "estourado": "SLA estourado"}
+FILTROS_SLA = {"risco": "SLA em risco ou estourado", "em_risco": "SLA em risco (ainda no prazo)",
+               "estourado": "SLA estourado"}
+
+# Chamados parados (quadro "Atenção agora" dos indicadores e filtro ?parado= da lista)
+PARADO_AGUARDANDO_DIAS_UTEIS = 3
+PARADO_ANTIGO_DIAS = 15
+FILTROS_PARADO = {
+    "aguardando": f"Aguardando o usuário há mais de {PARADO_AGUARDANDO_DIAS_UTEIS} dias úteis",
+    "antigos": f"Em aberto há mais de {PARADO_ANTIGO_DIAS} dias",
+}
+
+
+def aguardando_desde(c: Chamado) -> datetime:
+    """Quando o chamado entrou em "Aguardando usuário" (o último registro dessa mudança de status)."""
+    if c.pausado_em:
+        return c.pausado_em
+    marca = f'para "{STATUS_AGUARDANDO}".'
+    for m in reversed(c.comentarios):
+        if m.evento and m.texto.endswith(marca):
+            return m.criado_em
+    return c.atualizado_em or c.aberto_em
+
+
+def parado(c: Chamado, tipo: str, momento: datetime) -> bool:
+    if c.status == STATUS_FECHADO:
+        return False
+    if tipo == "aguardando":
+        return (c.status == STATUS_AGUARDANDO and segundos_expediente(aguardando_desde(c), momento)
+                > PARADO_AGUARDANDO_DIAS_UTEIS * HORAS_DIA_UTIL * 3600)
+    if tipo == "antigos":
+        return momento - c.aberto_em > timedelta(days=PARADO_ANTIGO_DIAS)
+    return False
 
 
 @dataclass
@@ -437,6 +468,8 @@ class Filtros:
     setor: str = ""       # setor de destino (só o admin filtra por setor)
     categoria: str = ""   # Incidente, Solicitação ou Problema
     sla: str = ""         # ver FILTROS_SLA
+    parado: str = ""      # ver FILTROS_PARADO
+    sem_responsavel: bool = False
     ordenar: str = "id"
     direcao: str = "desc"
     pagina: int = 1
@@ -470,12 +503,18 @@ def listar_chamados(s: Session, f: Filtros, usuario: Usuario) -> tuple[list[Cham
         cond.append(Chamado.status != STATUS_FECHADO)
     elif f.status:
         cond.append(Chamado.status == f.status)
+    if f.sem_responsavel:
+        cond.append(Chamado.responsavel_id.is_(None))
     if f.sla:
         # a situação do SLA depende do expediente: calcula nos chamados em aberto com SLA
-        aceitos = ("estourado",) if f.sla == "estourado" else ("risco", "estourado")
+        aceitos = {"estourado": ("estourado",), "em_risco": ("risco",)}.get(f.sla, ("risco", "estourado"))
         candidatos = s.scalars(select(Chamado).where(*cond, Chamado.status != STATUS_FECHADO,
                                                      Chamado.sla_inicio.is_not(None))).unique()
         cond.append(Chamado.id.in_([c.id for c in candidatos if sla.estado_geral(c) in aceitos] or [-1]))
+    if f.parado:
+        momento = agora()
+        candidatos = s.scalars(select(Chamado).where(*cond, Chamado.status != STATUS_FECHADO)).unique()
+        cond.append(Chamado.id.in_([c.id for c in candidatos if parado(c, f.parado, momento)] or [-1]))
 
     base = (select(Chamado)
             .join(Solicitante, Solicitante.id == Chamado.solicitante_id)
@@ -905,6 +944,28 @@ def painel(s: Session, dias: int, usuario: Usuario, setor: str | None = None) ->
     """Indicadores dos últimos `dias` até agora (ver indicadores)."""
     fim = agora() + timedelta(seconds=1)
     return indicadores(s, fim - timedelta(days=dias), fim, usuario, setor)
+
+
+def atencao(s: Session, usuario: Usuario, setor: str | None = None) -> list[dict]:
+    """Quadro "Atenção agora" dos indicadores: o que precisa de ação hoje (independe do período).
+    Cada item: rótulo, quantidade, filtro da lista de chamados e nível (perigo ou alerta)."""
+    momento = agora()
+    abertos = list(s.scalars(select(Chamado).where(*_escopo_painel(usuario, setor),
+                                                   Chamado.status != STATUS_FECHADO)).unique())
+    if not usuario.ve_setor:
+        return [{"rotulo": "Aguardando a sua resposta", "n": sum(1 for c in abertos if c.status == STATUS_AGUARDANDO),
+                 "filtro": {"status": STATUS_AGUARDANDO}, "nivel": "alerta"}]
+    estados = Counter(sla.estado_geral(c, momento) for c in abertos if c.sla_inicio is not None)
+    return [
+        {"rotulo": "SLA estourado", "n": estados["estourado"], "filtro": {"sla": "estourado"}, "nivel": "perigo"},
+        {"rotulo": "SLA em risco", "n": estados["risco"], "filtro": {"sla": "em_risco"}, "nivel": "alerta"},
+        {"rotulo": "Sem responsável", "n": sum(1 for c in abertos if c.responsavel_id is None),
+         "filtro": {"status": "abertos", "responsavel": "nenhum"}, "nivel": "perigo"},
+        {"rotulo": FILTROS_PARADO["aguardando"], "n": sum(1 for c in abertos if parado(c, "aguardando", momento)),
+         "filtro": {"parado": "aguardando"}, "nivel": "alerta"},
+        {"rotulo": FILTROS_PARADO["antigos"], "n": sum(1 for c in abertos if parado(c, "antigos", momento)),
+         "filtro": {"parado": "antigos"}, "nivel": "alerta"},
+    ]
 
 
 # ─── RELATÓRIO ──────────────────────────────────────────────────────────────

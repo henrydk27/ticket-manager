@@ -58,7 +58,7 @@ Use esta tabela como referência para a equipe e para orientar os usuários.
 
 ## Metas padrão
 
-O administrador edita as metas em **Painel → SLA da T.I → Metas de SLA**, ou em `/sla`.
+O administrador edita as metas em **Indicadores → SLA → Metas de SLA**, ou em `/sla`.
 
 | | Primeiro atendimento | Solução |
 |---|---|---|
@@ -80,7 +80,7 @@ O SLA aparece só para quem atende, para supervisores e para o administrador.
 - **Lista de chamados:** selo com o tempo que falta. Fica cinza no prazo, amarelo a partir de 75% do
   prazo e vermelho quando estoura. Tem filtros "SLA em risco ou estourado" e "SLA estourado".
 - **Chamado:** os dois prazos com barra de progresso, a data e hora limite e o tempo pausado.
-- **Painel e PDF do relatório:** % no prazo dos encerrados no período (atendimento e solução), com
+- **Indicadores (aba SLA) e PDF do relatório:** % no prazo dos encerrados no período (atendimento e solução), com
   comparação ao período anterior e separação por prioridade, categoria e responsável. Mostra também
   quantos estão em risco ou estourados agora.
 - **Excel do relatório:** quem é afetado, quanto atrapalha, as metas e a situação de cada prazo.

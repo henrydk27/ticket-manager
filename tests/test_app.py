@@ -156,7 +156,7 @@ def test_tirar_atendimento_ou_desativar_libera_chamados(s, contas):
 # tela: (usuário comum, supervisor, administrador)
 TELAS = {
     "/chamados": (200, 200, 200),
-    "/painel": (200, 200, 200),
+    "/indicadores": (200, 200, 200),
     "/relatorio": (403, 200, 200),
     "/documentos/": (403, 200, 200),
     "/inventario/": (403, 403, 200),
@@ -172,7 +172,7 @@ def test_telas_por_nivel_de_acesso(client, s, contas):
         for url, esperado in TELAS.items():
             assert client.get(url).status_code == esperado[nivel], (login, url)
         menu = client.get("/chamados").get_data(as_text=True)
-        assert ">Painel<" in menu and ">Relatório<" not in menu and ">Documentos<" not in menu
+        assert ">Indicadores<" in menu and ">Relatório<" not in menu and ">Documentos<" not in menu
         sair(client)
 
     servicos.atualizar_usuario(s, marta, "Manutenção", False, "supervisor")    # supervisor que não atende
@@ -403,7 +403,7 @@ def test_so_admin_apaga(client, s, app, contas):
 def test_painel_relatorio_por_setor(client, s, contas):
     servicos.atualizar_usuario(s, usuario(s, "marta"), "Manutenção", True, "supervisor")
     entrar(client, "marta", "marta123")
-    assert client.get("/painel").status_code == 200
+    assert client.get("/indicadores").status_code == 200
     r = client.get("/relatorio/excel?de=2000-01-01&ate=2100-01-01&setor=T.I")   # setor ignorado: não é admin
     assert r.status_code == 200 and r.data[:2] == b"PK"
     from openpyxl import load_workbook
@@ -412,7 +412,7 @@ def test_painel_relatorio_por_setor(client, s, contas):
 
     sair(client)
     entrar(client, "admin", "admin123")
-    for url in ("/painel", "/painel?dias=365", "/painel?setor=T.I", "/usuarios", "/relatorio", "/conta/"):
+    for url in ("/indicadores", "/indicadores?dias=365", "/indicadores?setor=T.I", "/usuarios", "/relatorio", "/conta/"):
         assert client.get(url).status_code == 200, url
     r = client.get("/relatorio/pdf?de=2000-01-01&ate=2100-01-01")
     assert r.status_code == 200 and r.data[:4] == b"%PDF"
@@ -766,7 +766,7 @@ def test_painel_tempo_medio_em_expediente(client, s, contas):
     d = servicos.painel(s, 365, usuario(s, "admin"))
     assert d["resumo"]["fechados"] == 1 and d["resumo"]["tempo_medio"] == 2
     entrar(client, "admin", "admin123")
-    html = client.get("/painel?dias=365").get_data(as_text=True)
+    html = client.get("/indicadores?dias=365").get_data(as_text=True)
     assert "em horário de expediente" in html
 
 
@@ -879,11 +879,14 @@ def test_indicadores_do_painel(client, s, contas):
     assert servicos.painel(s, 365, admin)["agrupamento"] == "mês"
 
     entrar(client, "admin", "admin123")
-    html = client.get("/painel?dias=90").get_data(as_text=True)
-    for trecho in ("Abertos x encerrados por semana", "Em aberto por status", "Há quanto tempo estão em aberto",
-                   "Quando os chamados chegam", "Avaliação do atendimento", "Por responsável", 'class="spark"',
-                   '<svg class="grafico-svg"', '<svg class="rosca"'):
-        assert trecho in html, trecho
+    paginas = {aba: client.get(f"/indicadores?dias=90&aba={aba}").get_data(as_text=True)
+               for aba in ("geral", "demanda", "equipe", "qualidade")}
+    for aba, trecho in (("geral", "Abertos x encerrados por semana"), ("geral", "Em aberto por status"),
+                        ("geral", "Há quanto tempo estão em aberto"), ("geral", 'class="spark"'),
+                        ("geral", '<svg class="grafico-svg"'), ("geral", '<svg class="rosca"'),
+                        ("demanda", "Quando os chamados chegam"), ("qualidade", "Avaliação do atendimento"),
+                        ("equipe", "Por responsável")):
+        assert trecho in paginas[aba], (aba, trecho)
 
 
 def test_pdf_do_relatorio_com_graficos(client, s, contas):
@@ -969,7 +972,7 @@ def test_painel_por_categoria(client, s, contas):
     assert sum(x["abertos"] for x in d["por_categoria"]) == d["resumo"]["novos"]
     assert cats["Problema"]["abertos"] == 1
     entrar(client, "admin", "admin123")
-    html = client.get("/painel").get_data(as_text=True)
+    html = client.get("/indicadores?aba=demanda").get_data(as_text=True)
     assert "Por categoria" in html and "categoria=Incidente" in html
 
 
@@ -1021,3 +1024,46 @@ def test_aguardando_usuario_pede_resposta_e_volta_quando_ele_responde(client, s,
         'Status alterado automaticamente de "Aguardando usuário" para "Em andamento": o solicitante respondeu.')
     assert para_quem(emails) == ["carlos@empresa.com.br"]
     assert "Usuário respondeu" in emails[0].assunto and "HP M404" in emails[0].texto
+
+
+def test_indicadores_abas_periodos_e_atencao(client, s, contas):
+    from datetime import datetime, timedelta
+    entrar(client, "admin", "admin123")
+    r = client.get("/painel?dias=90&setor=T.I")                       # endereço antigo
+    assert r.status_code == 301 and "/indicadores?" in r.headers["Location"] and "dias=90" in r.headers["Location"]
+    html = client.get("/indicadores").get_data(as_text=True)
+    assert "<h1>Indicadores</h1>" in html and "Atenção agora" in html
+    for rotulo in ("Visão geral", "SLA", "Equipe", "Demanda", "Qualidade"):
+        assert f">{rotulo}</a>" in html
+    # sem responsável: aparece no quadro e o link filtra de verdade
+    c = chamado(s, "Impressora do fiscal não imprime")
+    c.responsavel_id = None
+    s.commit()
+    html = client.get("/indicadores").get_data(as_text=True)
+    assert "Sem responsável" in html and "responsavel=nenhum" in html
+    lista = client.get("/chamados?status=abertos&responsavel=nenhum").get_data(as_text=True)
+    assert f"#{c.id}" in lista and "1 encontrado" in lista and "sem responsável" in lista
+    # aguardando o usuário há dias e em aberto há mais de 15 dias
+    carlos_id = usuario(s, "carlos").id
+    c = chamado(s, "Impressora do fiscal não imprime")
+    c.status, c.aberto_em = "Aguardando usuário", datetime.now() - timedelta(days=20)
+    s.add(Comentario(chamado=c, autor_id=carlos_id, evento=True,
+                     criado_em=datetime.now() - timedelta(days=10),
+                     texto='Status alterado de "Em andamento" para "Aguardando usuário".'))
+    s.commit()
+    assert servicos.parado(c, "aguardando", datetime.now()) and servicos.parado(c, "antigos", datetime.now())
+    assert f"#{c.id}" in client.get("/chamados?parado=aguardando").get_data(as_text=True)
+    assert f"#{c.id}" in client.get("/chamados?parado=antigos").get_data(as_text=True)
+    # períodos
+    hoje = datetime.now().date()
+    for q in ("periodo=mes", "periodo=mes_anterior", "periodo=365", "periodo=personalizado&de=2026-01-01&ate=2026-01-31",
+              "periodo=personalizado&de=lixo", "periodo=xyz", "aba=sla", "aba=inexistente"):
+        assert client.get(f"/indicadores?{q}").status_code == 200, q
+    html = client.get("/indicadores?periodo=personalizado&de=2026-01-31&ate=2026-01-01").get_data(as_text=True)
+    assert "01/01/2026 a 31/01/2026" in html and 'type="date"' in html
+    assert f"{hoje.replace(day=1):%d/%m/%Y} a {hoje:%d/%m/%Y}" in client.get("/indicadores?periodo=mes").get_data(as_text=True)         or hoje.day == 1
+    sair(client)
+    # quem só abre chamados: sem abas de equipe e SLA, quadro com os que aguardam a resposta dele
+    entrar(client, "ana", "ana12345")
+    html = client.get("/indicadores").get_data(as_text=True)
+    assert ">Equipe</a>" not in html and ">SLA</a>" not in html and "Aguardando a sua resposta" in html

@@ -65,11 +65,20 @@
     <option value="abertos" {{ 'selected' if f.status == 'abertos' }}>Em aberto</option>
     {% for s in STATUS %}<option {{ 'selected' if f.status == s }}>{{ s }}</option>{% endfor %}
   </select>
+  {% if f.parado %}<input type="hidden" name="parado" value="{{ f.parado }}">{% endif %}
+  {% if f.sem_responsavel %}<input type="hidden" name="responsavel" value="nenhum">{% endif %}
   <input type="hidden" name="ordenar" value="{{ f.ordenar }}">
   <input type="hidden" name="direcao" value="{{ f.direcao }}">
   <button class="botao botao-primario" type="submit">Buscar</button>
   {% if base %}<a class="botao" href="{{ url_for('chamados.lista') }}">Limpar</a>{% endif %}
 </form>
+
+{% if f.parado or f.sem_responsavel %}
+{% set sem_extra = base.copy() %}{% set _ = sem_extra.pop('parado', None) %}{% set _ = sem_extra.pop('responsavel', None) %}
+<div class="aviso aviso-info" role="status">Mostrando só:
+  {{ FILTROS_PARADO[f.parado]|lower if f.parado }}{{ ' · ' if f.parado and f.sem_responsavel }}{{ 'sem responsável' if f.sem_responsavel }}
+  <a href="{{ url_for('chamados.lista', **sem_extra) }}">Mostrar todos</a></div>
+{% endif %}
 
 {% if chamados %}
 <div class="tabela-rolagem">

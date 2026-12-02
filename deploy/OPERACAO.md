@@ -52,7 +52,7 @@ Um setor só aparece na tela de novo chamado quando tem pelo menos uma pessoa ma
 
 ### Quem vê o quê
 
-| | Chamados | Painel | Relatório | Documentos | Inventário e Usuários |
+| | Chamados | Indicadores | Relatório | Documentos | Inventário e Usuários |
 |---|---|---|---|---|---|
 | **Usuário** | os que abriu (+ os do setor, se atende) | sim | — | — | — |
 | **Supervisor** | os do seu setor + os que abriu | sim | do seu setor | consulta | — |
@@ -61,7 +61,7 @@ Um setor só aparece na tela de novo chamado quando tem pelo menos uma pessoa ma
 As **telas** dependem só do nível de acesso. **Atende chamados** é independente: define quem
 aparece na lista de funcionários ao abrir um chamado e quem atende (assume, muda status,
 encaminha) os chamados do próprio setor. O supervisor vê os chamados do setor mesmo sem atender.
-No **Painel**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
+Em **Indicadores**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
 que abriu.
 
 Para impedir que qualquer pessoa crie conta, defina `cadastro_aberto = false` no
@@ -124,7 +124,7 @@ no prazo de aviso; as atrasadas também entram no e-mail semanal do CPD.
 Abre sozinha no **1º dia útil de junho e de dezembro** (pelo comando diário abaixo, sem linha nova no
 cron), fica aberta **7 dias** e vai para todas as contas ativas fora da T.I: convite por e-mail, aviso
 "✎ Pesquisa" no topo do sistema e **um lembrete** no 5º dia para quem ainda não respondeu. É
-identificada e só o administrador vê o resultado: **Painel → Pesquisas de satisfação** (nota média, NPS,
+identificada e só o administrador vê o resultado: **Indicadores → Qualidade → Pesquisas de satisfação** (nota média, NPS,
 gráficos, respostas com nome e comentário, Excel e PDF). Lá também dá para **abrir uma pesquisa agora**
 ou **encerrar antes do prazo**. Meses e prazo ficam em `MESES` e `PRAZO_DIAS` em `app/pesquisas.py`.
 
@@ -156,7 +156,7 @@ A verificação é leve. Agende a cada 15 minutos no expediente, no cron do usu�
 */15 7-17 * * 1-5 cd /opt/ticket-manager && TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py verificar-sla
 ```
 
-O comando não imprime nada quando não há alerta. As metas ficam em **Painel → SLA da T.I → Metas de SLA**.
+O comando não imprime nada quando não há alerta. As metas ficam em **Indicadores → SLA → Metas de SLA**.
 
 ### E-mail semanal (preventivas, contratos e tarefas)
 
@@ -212,10 +212,12 @@ e formulários internos.
 Arquivos aceitos: PDF, Word, Excel, PowerPoint, texto e imagens, até o limite `anexo_max_mb` do
 `config.ini` (padrão 10 MB). Os arquivos ficam na pasta de anexos e entram no backup junto com eles.
 
-## Painel e relatório
+## Indicadores e relatório
 
-- **Painel:** números do setor (ou de todos, para o admin, com filtro de setor) nos últimos 30 dias,
-  90 dias ou 12 meses: em aberto, sem responsável, abertos e encerrados no período e o **tempo
+- **Indicadores** (antigo Painel): abas Visão geral, SLA, Equipe, Demanda e Qualidade. O quadro
+  **Atenção agora** mostra o que precisa de ação hoje. Números do setor (ou de todos, para o admin, com
+  filtro de setor) nos últimos 30 ou 90 dias, 12 meses, este mês, mês anterior ou um período
+  personalizado: em aberto, sem responsável, abertos e encerrados no período e o **tempo
   médio até encerrar** (ex.: "3 h 20 min", "2 d 4 h"). Os gráficos levam à lista já filtrada.
 - **Relatório:** chamados abertos num período, em **Excel** ou **PDF**.
 

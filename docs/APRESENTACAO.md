@@ -19,7 +19,7 @@ empresa e atende **todos os setores**, não só a T.I.
 | Banco de dados | Oracle | PostgreSQL, com migrações versionadas |
 | Quem recebe chamados | A T.I | Qualquer setor, direto para um funcionário |
 | Avisos | Só na abertura do chamado | Chamado novo, resposta, mudança de status, encaminhamento e encerramento |
-| Além dos chamados | — | Painel, relatórios Excel/PDF, inventário de TI e documentos internos |
+| Além dos chamados | — | Indicadores, relatórios Excel/PDF, inventário de TI e documentos internos |
 
 ## Funcionalidades
 
@@ -49,7 +49,7 @@ do ar para a empresa vira Alta e um mouse com defeito vira Baixa, sem depender d
 
 Os chamados da T.I têm dois prazos, contados só no expediente: **primeiro atendimento** e
 **solução**. A solução pausa enquanto o chamado aguarda o usuário. As metas são por categoria e
-prioridade, editáveis pelo administrador. A lista mostra quanto tempo falta, o painel mostra a % no
+prioridade, editáveis pelo administrador. A lista mostra quanto tempo falta, os indicadores mostram a % no
 prazo, e o responsável e o CPD recebem e-mail quando o prazo está em risco ou estoura.
 
 ### Avisos por e-mail
@@ -59,9 +59,10 @@ quem pediu quando há resposta ou mudança de status, e o novo responsável quan
 encaminhado. O CPD é avisado quando alguém cria uma conta ou pede nova senha. Ninguém recebe aviso
 da própria ação.
 
-### Painel e relatórios
+### Indicadores e relatórios
 
-Indicadores com comparação ao período anterior e linha de tendência (em aberto, abertos,
+Tela organizada em abas (Visão geral, SLA, Equipe, Demanda e Qualidade), com o quadro **Atenção
+agora** no topo: o que está com SLA estourado ou em risco, sem responsável ou parado. Números com comparação ao período anterior e linha de tendência (em aberto, abertos,
 encerrados, tempo médio e satisfação) e gráficos para a gestão: abertos x encerrados por semana,
 status, **há quanto tempo os chamados estão em aberto**, fila por setor e prioridade, **horários de
 pico** (dia da semana x hora) e desempenho por responsável. O tempo médio conta só o **horário de
@@ -126,7 +127,7 @@ WCAG. As cores de status e de alerta não mudam.
 
 ## Quem vê o quê
 
-| | Chamados | Painel | Relatório | Documentos | Inventário e Usuários |
+| | Chamados | Indicadores | Relatório | Documentos | Inventário e Usuários |
 |---|---|---|---|---|---|
 | **Usuário** | os que abriu (+ os do setor, se atende) | sim | — | — | — |
 | **Supervisor** | os do seu setor + os que abriu | sim | do seu setor | consulta | — |

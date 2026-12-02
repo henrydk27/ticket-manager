@@ -17,7 +17,7 @@ Apresentação com prints de todas as telas: [docs/APRESENTACAO.md](docs/APRESEN
 
 Níveis de acesso (perfil): **Usuário**, **Supervisor** e **Administrador**.
 
-| | Chamados | Painel | Relatório | Documentos | Inventário e Usuários |
+| | Chamados | Indicadores | Relatório | Documentos | Inventário e Usuários |
 |---|---|---|---|---|---|
 | **Usuário** | os que abriu (+ os do setor, se atende) | sim | — | — | — |
 | **Supervisor** | os do seu setor + os que abriu | sim | do seu setor | consulta | — |
@@ -26,7 +26,7 @@ Níveis de acesso (perfil): **Usuário**, **Supervisor** e **Administrador**.
 As **telas** dependem só do nível de acesso. **Atende chamados** é independente: define quem
 aparece na lista de funcionários ao abrir um chamado e quem atende (assume, muda status,
 encaminha) os chamados do próprio setor. O supervisor vê os chamados do setor mesmo sem atender.
-No **Painel**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
+Em **Indicadores**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
 que abriu.
 
 Quem **atende chamados** do setor (qualquer nível) assume, muda status (Aberto, Em andamento,
@@ -44,10 +44,10 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 - **Categoria (ITIL):** ao abrir, a pessoa escolhe **Incidente** (algo parou ou falhou) ou **Solicitação**
   (pedido ou dúvida). Só a T.I (administradores e quem atende a T.I) reclassifica no chamado, inclusive
   como **Problema** (causa de incidentes que se repetem); a mudança fica no histórico. A lista filtra por
-  categoria e ela aparece nos e-mails, no relatório e no painel.
+  categoria e ela aparece nos e-mails, no relatório e nos indicadores.
 - **Pesquisa de satisfação da T.I** (identificada): abre sozinha em 1º de junho e 1º de dezembro, por 7 dias,
   para todas as contas ativas fora da T.I (convite por e-mail, aviso no sistema e um lembrete). Três perguntas:
-  chamados resolvidos, nota de 0 a 10 e sugestão. Resultado só para o administrador (Painel → Pesquisas de
+  chamados resolvidos, nota de 0 a 10 e sugestão. Resultado só para o administrador (Indicadores → Qualidade → Pesquisas de
   satisfação): nota média, NPS, gráficos, respostas com nome, comparação com a anterior, Excel e PDF.
 - **Prioridade por impacto × urgência (ITIL):** quem abre responde "quem está sendo afetado?" e "quanto isso
   atrapalha?", e o sistema calcula Alta, Média ou Baixa. A T.I pode ajustar depois. Catálogo de exemplos
@@ -55,15 +55,18 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 - **SLA da T.I:** dois prazos em horário de expediente. O primeiro atendimento para quando a T.I assume,
   muda o status ou comenta. A solução para no Fechado e pausa em "Aguardando usuário". As metas são por
   categoria × prioridade e o administrador as edita em `/sla`. Tem selo e filtros na lista, prazos no
-  chamado, % no prazo no painel, PDF e Excel, e alertas por e-mail a 75% e ao estourar
+  chamado, % no prazo nos indicadores, PDF e Excel, e alertas por e-mail a 75% e ao estourar
   (`python manage.py verificar-sla`, cron a cada 15 min).
 - Quem atende pode **mudar o status direto na lista** de chamados, sem abrir o chamado.
 - Mudanças de status, responsável e setor ficam registradas no histórico do chamado.
 - O administrador pode **corrigir o texto de um comentário**; o histórico mostra quem editou e quando.
 - **Lembrete de avaliação:** quem não avaliou um chamado encerrado recebe até 2 e-mails (1 e 4 dias
   depois) e vê **★ Avaliar** no topo do sistema (`python manage.py avisos-diarios`, agendado no cron).
-- **Painel:** indicadores (em aberto, sem responsável, abertos, encerrados, tempo médio e
-  satisfação) com comparação ao período anterior e linha de tendência; gráficos de abertos x
+- **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Equipe, Demanda e
+  Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o
+  usuário há mais de 3 dias úteis, em aberto há mais de 15 dias), cada item abrindo a lista filtrada;
+  períodos de 30/90 dias, 12 meses, este mês, mês anterior ou personalizado; números (em aberto,
+  abertos, encerrados, tempo médio e satisfação) com comparação ao período anterior e linha de tendência; gráficos de abertos x
   encerrados por semana ou mês, status, há quanto tempo estão em aberto, setor x prioridade,
   horários de pico (dia x hora), avaliações, desempenho por responsável e **por categoria**
   (incidente, solicitação, problema: abertos, em aberto e tempo médio de cada uma). Os gráficos são SVG
@@ -169,7 +172,7 @@ Para rodar contra um PostgreSQL local: copie `config.example.ini` para `config.i
 | Caminho | Conteúdo |
 |---|---|
 | `app/modelos.py` | tabelas (usuários, chamados, comentários, anexos, equipamentos, histórico) e valores fixos |
-| `app/servicos.py` | regras do sistema: contas, quem atende, chamados, visibilidade, painel, relatório |
+| `app/servicos.py` | regras do sistema: contas, quem atende, chamados, visibilidade, indicadores, relatório |
 | `app/seguranca.py` | sessão, permissões e proteção CSRF |
 | `app/anexos.py` | validação e gravação dos anexos em disco |
 | `app/inventario.py`, `app/rotas/inventario.py` | inventário de TI: equipamentos, atribuição e histórico |
@@ -178,7 +181,7 @@ Para rodar contra um PostgreSQL local: copie `config.example.ini` para `config.i
 | `app/pesquisas.py`, `app/rotas/pesquisas.py` | pesquisa de satisfação semestral: abertura, respostas, NPS e lembrete |
 | `app/tarefas.py`, `app/rotas/tarefas.py` | tarefas recorrentes da T.I: próxima data, conclusão com histórico e avisos |
 | `app/notificacoes.py`, `app/correio.py` | quem recebe cada aviso e o envio por SMTP em segundo plano |
-| `app/rotas/` | páginas: `auth` (login/cadastro), `conta`, `chamados`, `admin` (painel, relatório, usuários), `inventario` |
+| `app/rotas/` | páginas: `auth` (login/cadastro), `conta`, `chamados`, `admin` (indicadores, relatório, usuários), `inventario` |
 | `app/templates/`, `app/static/` | HTML, CSS e JavaScript (sem build, sem CDN); `tema.js` aplica claro/escuro e a cor |
 | `app/temas.py` | temas de cor (cor × intensidade × claro/escuro); gera `static/cores.css` (`python -m app.temas`) |
 | `migracoes/` | versões da estrutura do banco (Alembic) |

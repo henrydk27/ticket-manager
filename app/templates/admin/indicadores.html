@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block titulo %}Painel{% endblock %}
+{% block titulo %}Indicadores{% endblock %}
 
 {# Variação contra o período anterior; "melhor" diz se subir é bom ('maior'), ruim ('menor') ou neutro #}
 {% macro variacao(valor, melhor=None) -%}
@@ -35,40 +35,62 @@
 {% set r = d.resumo %}
 {% set serie = d.serie %}
 <div class="cabecalho">
-  <h1>Painel</h1>
+  <div>
+    <h1>Indicadores</h1>
+    <p class="suave subtitulo-pagina">{{ per.texto }} ·
+      {% if usuario.is_admin %}{{ setor or 'todos os setores' }}{% elif usuario.ve_setor %}setor {{ usuario.setor }}{% else %}chamados que você abriu{% endif %}</p>
+  </div>
   <form method="get" class="seletor-periodo">
+    <input type="hidden" name="aba" value="{{ aba }}">
     {% if usuario.is_admin %}
     <label for="setor" class="suave">Setor</label>
     <select id="setor" name="setor" data-enviar-ao-mudar>
       <option value="">Todos</option>
       {% for s in setores %}<option {{ 'selected' if s == setor }}>{{ s }}</option>{% endfor %}
     </select>
-    {% elif usuario.ve_setor %}
-    <span class="suave">Setor {{ usuario.setor }}</span>
-    {% else %}
-    <span class="suave">Chamados que você abriu</span>
     {% endif %}
-    <label for="dias" class="suave">Período</label>
-    <select id="dias" name="dias" data-enviar-ao-mudar>
-      {% for n, rotulo in PERIODOS.items() %}<option value="{{ n }}" {{ 'selected' if n == dias }}>{{ rotulo }}</option>{% endfor %}
+    <label for="periodo" class="suave">Período</label>
+    <select id="periodo" name="periodo" data-enviar-ao-mudar>
+      {% for k, rotulo in PERIODOS.items() %}<option value="{{ k }}" {{ 'selected' if k == per.chave }}>{{ rotulo }}</option>{% endfor %}
     </select>
+    {% if per.chave == 'personalizado' %}
+    <label for="de" class="suave">de</label>
+    <input type="date" id="de" name="de" value="{{ per.de.isoformat() }}" required>
+    <label for="ate" class="suave">até</label>
+    <input type="date" id="ate" name="ate" value="{{ per.ate.isoformat() }}" required>
+    <button class="botao botao-primario" type="submit">Aplicar</button>
+    {% else %}
     <noscript><button class="botao" type="submit">Aplicar</button></noscript>
-    {% if usuario.is_admin %}<a class="botao" href="{{ url_for('admin.metas_sla') }}">Metas de SLA</a>
-    <a class="botao" href="{{ url_for('pesquisas.lista') }}">Pesquisas de satisfação</a>{% endif %}
+    {% endif %}
   </form>
 </div>
 
+<nav class="abas" aria-label="Seções dos indicadores">
+  {% for k, rotulo in abas.items() %}
+  <a class="aba {{ 'ativa' if k == aba }}" href="{{ url_for('admin.indicadores', aba=k, **filtro) }}"{% if k == aba %} aria-current="page"{% endif %}>{{ rotulo }}</a>
+  {% endfor %}
+</nav>
+
 <div class="painel">
+{% if aba == 'geral' %}
+<div class="cartao atencao">
+  <h2 class="cartao-titulo">Atenção agora</h2>
+  {% set pendentes = atencao|selectattr('n')|list %}
+  {% if pendentes %}
+  <ul class="atencao-lista">
+    {% for x in pendentes %}
+    <li><a class="atencao-item atencao-{{ x.nivel }}" href="{{ url_for('chamados.lista', **dict(escopo, **x.filtro)) }}">
+      <span class="atencao-n">{{ x.n }}</span><span>{{ x.rotulo }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="atencao-ok">✓ Nada pendente agora.</p>{% endif %}
+</div>
+
 <div class="indicadores">
   <a class="indicador" href="{{ url_for('chamados.lista', status='abertos', **escopo) }}">
     <span class="indicador-rotulo">Em aberto agora</span>
     <span class="indicador-valor">{{ r.abertos }}</span>
     {{ graficos.spark(serie|map(attribute='em_aberto')|list) }}
-  </a>
-  <a class="indicador {{ 'indicador-alerta' if r.sem_responsavel }}" href="{{ url_for('chamados.lista', status='abertos', responsavel='nenhum', **escopo) }}">
-    <span class="indicador-rotulo">Sem responsável</span>
-    <span class="indicador-valor">{{ r.sem_responsavel }}</span>
-    <span class="variacao suave">{{ 'precisam de alguém' if r.sem_responsavel else 'nenhum parado' }}</span>
   </a>
   <div class="indicador">
     <span class="indicador-rotulo">Abertos no período</span>
@@ -89,12 +111,12 @@
     <span class="indicador-dica">em horário de expediente</span>
     {{ graficos.spark(serie|map(attribute='tempo')|list) }}
   </div>
-  <div class="indicador">
+  <a class="indicador" href="{{ url_for('admin.indicadores', aba='qualidade', **filtro) }}">
     <span class="indicador-rotulo">Satisfação</span>
     <span class="indicador-valor">{{ (r.satisfacao|round|int ~ '%') if r.satisfacao is not none else '—' }}</span>
     <span class="variacao suave">{{ (r.avaliacoes ~ ' avaliaç' ~ ('ões' if r.avaliacoes != 1 else 'ão') ~ ', "Bom"') if r.avaliacoes else 'nenhuma avaliação no período' }}</span>
     {{ graficos.spark(serie|map(attribute='satisfacao')|list) }}
-  </div>
+  </a>
 </div>
 
 <div class="cartao grafico">
@@ -131,35 +153,7 @@
   </div>
 </div>
 
-<div class="cartao grafico">
-  <h2 class="cartao-titulo">Por categoria</h2>
-  <p class="suave grafico-sub">Incidentes, solicitações e problemas (classificados pela T.I)</p>
-  {% set classes_cat = {'Incidente': 'g-cat-incidente', 'Solicitação': 'g-cat-solicitacao', 'Problema': 'g-cat-problema'} %}
-  {% set total_cat = d.por_categoria|map(attribute='abertos')|sum %}
-  {% if total_cat or d.por_categoria|map(attribute='em_aberto')|sum %}
-  <div class="rosca-area">
-    {% set itens_cat = [] %}
-    {% for x in d.por_categoria %}{% set _ = itens_cat.append((x.nome, x.abertos, classes_cat.get(x.nome, 'g-cat-sem'))) %}{% endfor %}
-    {{ graficos.rosca(itens_cat) }}
-    <table class="tabela tabela-categoria">
-      <thead><tr><th>Categoria</th><th>Abertos no período</th><th>Em aberto agora</th><th>Tempo médio</th></tr></thead>
-      <tbody>
-        {% for x in d.por_categoria %}
-        <tr>
-          <td><i class="marca-categoria {{ classes_cat.get(x.nome, 'g-cat-sem') }}-bg"></i>
-            {% if x.categoria %}<a href="{{ url_for('chamados.lista', categoria=x.categoria, **escopo) }}">{{ x.nome }}</a>{% else %}<span class="suave">{{ x.nome }}</span>{% endif %}</td>
-          <td>{{ x.abertos }}{% if total_cat %} <span class="suave">({{ (100 * x.abertos / total_cat)|round|int }}%)</span>{% endif %}</td>
-          <td>{{ x.em_aberto }}</td>
-          <td>{{ x.tempo|horas if x.tempo is not none else '—' }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <p class="suave grafico-sub">O gráfico mostra os abertos no período; tempo médio dos encerrados no período, em horas de expediente.</p>
-  {% else %}<p class="suave">Nenhum chamado no período.</p>{% endif %}
-</div>
-
+{% elif aba == 'sla' %}
 {% if d.sla.encerrados or d.sla.abertos %}
 {% macro pct_sla(v, anterior=none) -%}
   {%- if v is none %}—{% else %}{{ v|round|int }}%{% endif -%}
@@ -195,7 +189,7 @@
       <span class="variacao {{ 'variacao-boa' if dif > 0 else ('variacao-ruim' if dif < 0 else 'suave') }}">{{ '▲' if dif > 0 else ('▼' if dif < 0 else '=') }} {{ dif|round|int|abs }} p.p. vs anterior</span>{% endif %}
       <span class="indicador-dica">{{ d.sla.n_solucao }} chamado{{ 's' if d.sla.n_solucao != 1 }}</span>
     </div>
-    <a class="indicador {{ 'indicador-alerta' if d.sla.em_risco }}" href="{{ url_for('chamados.lista', sla='risco', **escopo) }}">
+    <a class="indicador {{ 'indicador-alerta' if d.sla.em_risco }}" href="{{ url_for('chamados.lista', sla='em_risco', **escopo) }}">
       <span class="indicador-rotulo">Em risco agora</span>
       <span class="indicador-valor">{{ d.sla.em_risco }}</span>
       <span class="indicador-dica">75% do prazo já usado</span>
@@ -212,7 +206,62 @@
     {{ tabela_sla('Responsável', d.sla.por_responsavel) }}
   </div>
 </div>
+{% else %}
+<div class="cartao"><p class="suave">Nenhum chamado da T.I com SLA neste período.</p>
+  {% if usuario.is_admin %}<p><a class="botao botao-pequeno" href="{{ url_for('admin.metas_sla') }}">Metas de SLA</a></p>{% endif %}</div>
 {% endif %}
+
+{% elif aba == 'equipe' %}
+<div class="cartao grafico">
+    <h2 class="cartao-titulo">Por responsável</h2>
+    <p class="suave grafico-sub">Em aberto agora e encerrados no período; média do tempo até encerrar, em horas de expediente</p>
+    {% if d.responsaveis %}
+    <div class="legenda"><span><i class="g-s1-bg"></i>Em aberto</span><span><i class="g-s2-bg"></i>Encerrados no período</span></div>
+    {% set mxr = [d.responsaveis|map(attribute='em_aberto')|max, d.responsaveis|map(attribute='encerrados')|max]|max %}
+    <ul class="hbarras hbarras-duplas">
+      {% for x in d.responsaveis %}
+      <li title="{{ x.nome }}: {{ x.em_aberto }} em aberto, {{ x.encerrados }} encerrados{% if x.tempo is not none %}, tempo médio {{ x.tempo|horas }}{% endif %}">
+        <span class="hbarra-rotulo">{{ x.nome }}{% if x.tempo is not none %}<span class="subtitulo">média {{ x.tempo|horas }}</span>{% endif %}</span>
+        <span class="hbarra-par">
+          <span class="hbarra-trilho"><span class="hbarra g-s1-bg" style="width: {{ (100 * x.em_aberto / mxr)|round(1) if mxr else 0 }}%"></span></span>
+          <span class="hbarra-trilho"><span class="hbarra g-s2-bg" style="width: {{ (100 * x.encerrados / mxr)|round(1) if mxr else 0 }}%"></span></span>
+        </span>
+        <span class="hbarra-valor">{{ x.em_aberto }}<br>{{ x.encerrados }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="suave">Nenhum chamado com responsável no período.</p>{% endif %}
+</div>
+
+{% elif aba == 'demanda' %}
+<div class="cartao grafico">
+  <h2 class="cartao-titulo">Por categoria</h2>
+  <p class="suave grafico-sub">Incidentes, solicitações e problemas (classificados pela T.I)</p>
+  {% set classes_cat = {'Incidente': 'g-cat-incidente', 'Solicitação': 'g-cat-solicitacao', 'Problema': 'g-cat-problema'} %}
+  {% set total_cat = d.por_categoria|map(attribute='abertos')|sum %}
+  {% if total_cat or d.por_categoria|map(attribute='em_aberto')|sum %}
+  <div class="rosca-area">
+    {% set itens_cat = [] %}
+    {% for x in d.por_categoria %}{% set _ = itens_cat.append((x.nome, x.abertos, classes_cat.get(x.nome, 'g-cat-sem'))) %}{% endfor %}
+    {{ graficos.rosca(itens_cat) }}
+    <table class="tabela tabela-categoria">
+      <thead><tr><th>Categoria</th><th>Abertos no período</th><th>Em aberto agora</th><th>Tempo médio</th></tr></thead>
+      <tbody>
+        {% for x in d.por_categoria %}
+        <tr>
+          <td><i class="marca-categoria {{ classes_cat.get(x.nome, 'g-cat-sem') }}-bg"></i>
+            {% if x.categoria %}<a href="{{ url_for('chamados.lista', categoria=x.categoria, **escopo) }}">{{ x.nome }}</a>{% else %}<span class="suave">{{ x.nome }}</span>{% endif %}</td>
+          <td>{{ x.abertos }}{% if total_cat %} <span class="suave">({{ (100 * x.abertos / total_cat)|round|int }}%)</span>{% endif %}</td>
+          <td>{{ x.em_aberto }}</td>
+          <td>{{ x.tempo|horas if x.tempo is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="suave grafico-sub">O gráfico mostra os abertos no período; tempo médio dos encerrados no período, em horas de expediente.</p>
+  {% else %}<p class="suave">Nenhum chamado no período.</p>{% endif %}
+</div>
 
 <div class="cartao grafico">
   <h2 class="cartao-titulo">Em aberto por {{ 'setor' if d.por_destino else 'setor de quem pediu' }} e prioridade</h2>
@@ -237,9 +286,8 @@
   {% else %}<p class="suave">Nenhum chamado em aberto.</p>{% endif %}
 </div>
 
-<div class="graficos-2">
-  <div class="cartao grafico">
-    <h2 class="cartao-titulo">Quando os chamados chegam</h2>
+<div class="cartao grafico">
+  <h2 class="cartao-titulo">Quando os chamados chegam</h2>
     <p class="suave grafico-sub">Abertos no período, por dia da semana e hora (expediente)</p>
     {% set mx = d.calor.dias|map(attribute=1)|map('max')|max if d.calor.dias else 0 %}
     {% if mx %}
@@ -259,6 +307,18 @@
     {% else %}<p class="suave">Nenhum chamado aberto no período.</p>{% endif %}
   </div>
 
+
+{% elif aba == 'qualidade' %}
+{% if usuario.is_admin %}<p class="acoes-aba"><a class="botao botao-pequeno" href="{{ url_for('pesquisas.lista') }}">Pesquisas de satisfação</a></p>{% endif %}
+<div class="indicadores">
+  <div class="indicador">
+    <span class="indicador-rotulo">Satisfação</span>
+    <span class="indicador-valor">{{ (r.satisfacao|round|int ~ '%') if r.satisfacao is not none else '—' }}</span>
+    <span class="variacao suave">{{ (r.avaliacoes ~ ' avaliaç' ~ ('ões' if r.avaliacoes != 1 else 'ão') ~ ', "Bom"') if r.avaliacoes else 'nenhuma avaliação no período' }}</span>
+    {{ graficos.spark(serie|map(attribute='satisfacao')|list) }}
+  </div>
+</div>
+
   <div class="cartao grafico">
     <h2 class="cartao-titulo">Avaliação do atendimento</h2>
     <p class="suave grafico-sub">Encerrados no período{% if d.sem_avaliacao %} · {{ d.sem_avaliacao }} sem avaliação{% endif %}</p>
@@ -270,25 +330,7 @@
     </div>
     <div class="legenda">{% for a, n in d.avaliacoes %}<span><i class="{{ classes_aval[loop.index0] }}"></i>{{ a }} {{ n }} ({{ (100 * n / total_aval)|round|int }}%)</span>{% endfor %}</div>
     {% else %}<p class="suave">Nenhuma avaliação no período.</p>{% endif %}
-
-    <h2 class="cartao-titulo espaco-secao">Por responsável</h2>
-    {% if d.responsaveis %}
-    <div class="legenda"><span><i class="g-s1-bg"></i>Em aberto</span><span><i class="g-s2-bg"></i>Encerrados no período</span></div>
-    {% set mxr = [d.responsaveis|map(attribute='em_aberto')|max, d.responsaveis|map(attribute='encerrados')|max]|max %}
-    <ul class="hbarras hbarras-duplas">
-      {% for x in d.responsaveis %}
-      <li title="{{ x.nome }}: {{ x.em_aberto }} em aberto, {{ x.encerrados }} encerrados{% if x.tempo is not none %}, tempo médio {{ x.tempo|horas }}{% endif %}">
-        <span class="hbarra-rotulo">{{ x.nome }}{% if x.tempo is not none %}<span class="subtitulo">média {{ x.tempo|horas }}</span>{% endif %}</span>
-        <span class="hbarra-par">
-          <span class="hbarra-trilho"><span class="hbarra g-s1-bg" style="width: {{ (100 * x.em_aberto / mxr)|round(1) if mxr else 0 }}%"></span></span>
-          <span class="hbarra-trilho"><span class="hbarra g-s2-bg" style="width: {{ (100 * x.encerrados / mxr)|round(1) if mxr else 0 }}%"></span></span>
-        </span>
-        <span class="hbarra-valor">{{ x.em_aberto }}<br>{{ x.encerrados }}</span>
-      </li>
-      {% endfor %}
-    </ul>
-    {% else %}<p class="suave">Nenhum chamado com responsável no período.</p>{% endif %}
   </div>
-</div>
+{% endif %}
 </div>
 {% endblock %}
