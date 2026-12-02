@@ -176,18 +176,6 @@
       <th>{{ tp.total.solucao|horas if tp.total.solucao is not none else '—' }}</th>
       <th>{{ tp.total.espera|horas if tp.total.espera else '—' }}</th></tr></tfoot>
   </table></div>
-  {% if tp.total.espera_pct is not none %}
-  <div class="espera-usuario">
-    <p><strong>Tempo esperando o usuário:</strong> {{ tp.total.espera_pct|round|int }}% do tempo até encerrar
-      foi com o chamado em "Aguardando usuário"{% if tp.espera_pct_ant is not none %}
-      <span class="suave">(período anterior: {{ tp.espera_pct_ant|round|int }}%)</span>{% endif %}.</p>
-    <div class="barra100" role="img" aria-label="Atendimento {{ (100 - tp.total.espera_pct)|round|int }}%, esperando o usuário {{ tp.total.espera_pct|round|int }}%">
-      <span class="g-s1-bg" style="width: {{ (100 - tp.total.espera_pct)|round(1) }}%" title="Com a equipe"></span>
-      {% if tp.total.espera_pct %}<span class="g-st-aguardando-bg" style="width: {{ tp.total.espera_pct|round(1) }}%" title="Esperando o usuário"></span>{% endif %}
-    </div>
-    <div class="legenda"><span><i class="g-s1-bg"></i>Com a equipe</span><span><i class="g-st-aguardando-bg"></i>Esperando o usuário</span></div>
-  </div>
-  {% endif %}
   {% else %}<p class="suave">Nenhum chamado encerrado no período.</p>{% endif %}
 </div>
 
