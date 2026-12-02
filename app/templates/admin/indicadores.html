@@ -361,6 +361,43 @@
     <div class="legenda">{% for a, n in d.avaliacoes %}<span><i class="{{ classes_aval[loop.index0] }}"></i>{{ a }} {{ n }} ({{ (100 * n / total_aval)|round|int }}%)</span>{% endfor %}</div>
     {% else %}<p class="suave">Nenhuma avaliação no período.</p>{% endif %}
   </div>
+
+{% set todas = d.lista_avaliacoes %}
+{% set contagem = {'': todas|length, 'sem': d.sem_avaliacao} %}
+{% for a, n in d.avaliacoes %}{% set _ = contagem.update({a: n}) %}{% endfor %}
+{% set mostrar = todas|selectattr('avaliacao', 'equalto', filtro_aval)|list if filtro_aval in AVALIACOES
+   else (todas|rejectattr('avaliacao')|list if filtro_aval == 'sem' else todas) %}
+<div class="cartao grafico" id="avaliacoes">
+  <h2 class="cartao-titulo">Avaliações dos chamados</h2>
+  <p class="suave grafico-sub">Chamados encerrados no período e a avaliação de quem pediu</p>
+  <nav class="filtro-avaliacao" aria-label="Filtrar avaliações">
+    {% for chave, rotulo in [('', 'Todas'), ('Bom', 'Bom'), ('Regular', 'Regular'), ('Ruim', 'Ruim'), ('sem', 'Sem avaliação')] %}
+    <a class="chip-av {{ 'chip-av-' ~ chave|lower if chave }} {{ 'ativo' if chave == filtro_aval }}"
+       href="{{ url_for('admin.indicadores', aba='qualidade', avaliacao=chave or None, **filtro) }}#avaliacoes"
+       {% if chave == filtro_aval %}aria-current="true"{% endif %}>{{ rotulo }} <span>{{ contagem.get(chave, 0) }}</span></a>
+    {% endfor %}
+  </nav>
+  {% if mostrar %}
+  <div class="tabela-rolagem"><table class="tabela tabela-avaliacoes">
+    <thead><tr><th>Nº</th><th>Chamado</th><th>Pedido por</th><th>Responsável</th><th>Encerrado em</th><th>Avaliação</th></tr></thead>
+    <tbody>
+      {% for c in mostrar[:50] %}
+      <tr>
+        <td><a href="{{ url_for('chamados.detalhe', chamado_id=c.id) }}">#{{ c.id }}</a></td>
+        <td><a href="{{ url_for('chamados.detalhe', chamado_id=c.id) }}">{{ c.titulo }}</a>
+          {% if c.categoria %}<span class="suave"> · {{ c.categoria }}</span>{% endif %}</td>
+        <td>{{ c.solicitante.nome }} <span class="suave">({{ c.setor }})</span></td>
+        <td>{{ c.responsavel.nome if c.responsavel else '—' }}</td>
+        <td>{{ c.fechado_em|data_hora }}</td>
+        <td>{% if c.avaliacao %}<span class="selo-av selo-av-{{ c.avaliacao|lower }}">{{ c.avaliacao }}</span>
+          {% else %}<span class="suave">Pendente</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% if mostrar|length > 50 %}<p class="suave grafico-sub">Mostrando os 50 mais recentes de {{ mostrar|length }}. Para ver todos, gere o relatório em Excel.</p>{% endif %}
+  {% else %}<p class="suave">Nenhum chamado {{ 'sem avaliação' if filtro_aval == 'sem' else ('com avaliação "' ~ filtro_aval ~ '"' if filtro_aval else 'encerrado') }} no período.</p>{% endif %}
+</div>
 {% endif %}
 </div>
 {% endblock %}

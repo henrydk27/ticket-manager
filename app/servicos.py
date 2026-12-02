@@ -1002,6 +1002,8 @@ def indicadores(s: Session, inicio: datetime, fim: datetime, usuario: Usuario, s
         "calor": {"horas": horas, "dias": [(DIAS_SEMANA[i], calor[i]) for i in dias_calor], "fora": fora},
         "avaliacoes": [(a, sum(1 for c in fechados if c.avaliacao == a)) for a in AVALIACOES],
         "sem_avaliacao": sum(1 for c in fechados if not c.avaliacao),
+        # encerrados no período com a avaliação (as avaliadas mais recentes primeiro, depois as pendentes)
+        "lista_avaliacoes": sorted(fechados, key=lambda c: (c.avaliado_em is None, -(c.avaliado_em or c.fechado_em).timestamp())),
         "responsaveis": responsaveis,
         "por_categoria": por_categoria,
         "sla": sla_periodo,

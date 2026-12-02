@@ -7,7 +7,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
 
 from .. import exportacao, notificacoes, servicos, sla
 from ..banco import db
-from ..modelos import PAPEIS, SETOR_TI, SETORES, Usuario, agora
+from ..modelos import AVALIACOES, PAPEIS, SETOR_TI, SETORES, Usuario, agora
 from ..seguranca import admin_obrigatorio, login_obrigatorio, supervisor_obrigatorio
 
 bp = Blueprint("admin", __name__)
@@ -82,7 +82,8 @@ def indicadores():
     return render_template(
         "admin/indicadores.html", d=servicos.indicadores(db(), per["inicio"], per["fim"], u, setor),
         atencao=servicos.atencao(db(), u, setor) if aba == "geral" else [],
-        per=per, anos=anos, ANO_INTEIRO=ANO_INTEIRO, setor=setor, abas=abas, aba=aba, filtro=filtro,
+        per=per, anos=anos, ANO_INTEIRO=ANO_INTEIRO, setor=setor,
+        filtro_aval=request.args.get("avaliacao", "") if request.args.get("avaliacao") in (*AVALIACOES, "sem") else "", abas=abas, aba=aba, filtro=filtro,
         setores=list(servicos.atendentes_por_setor(db())))
 
 

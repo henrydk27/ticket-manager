@@ -1113,3 +1113,18 @@ def test_relatorio_vem_com_o_periodo_dos_indicadores(client, s, contas):
     html = client.get("/relatorio?de=2026-11-01&ate=2026-11-30&setor=T.I").get_data(as_text=True)
     assert 'value="2026-11-01"' in html and 'value="2026-11-30"' in html and "‹ Indicadores" in html
     assert "lixo" not in client.get("/relatorio?de=lixo").get_data(as_text=True)
+
+
+def test_aba_qualidade_lista_as_avaliacoes(client, s, contas):
+    from datetime import datetime, timedelta
+    c = chamado(s, "Impressora do fiscal não imprime")
+    c.status, c.fechado_em = "Fechado", datetime.now() - timedelta(hours=1)
+    c.avaliacao, c.avaliado_em = "Ruim", datetime.now()
+    s.commit()
+    entrar(client, "admin", "admin123")
+    html = client.get("/indicadores?aba=qualidade").get_data(as_text=True)
+    assert "Avaliações dos chamados" in html and f"#{c.id}</a>" in html and "selo-av-ruim" in html
+    assert f"#{c.id}</a>" in client.get("/indicadores?aba=qualidade&avaliacao=Ruim").get_data(as_text=True)
+    assert f"#{c.id}</a>" not in client.get("/indicadores?aba=qualidade&avaliacao=Bom").get_data(as_text=True)
+    assert f"#{c.id}</a>" not in client.get("/indicadores?aba=qualidade&avaliacao=sem").get_data(as_text=True)
+    assert client.get("/indicadores?aba=qualidade&avaliacao=xyz").status_code == 200
