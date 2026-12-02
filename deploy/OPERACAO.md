@@ -216,8 +216,7 @@ Arquivos aceitos: PDF, Word, Excel, PowerPoint, texto e imagens, até o limite `
 
 - **Indicadores** (antigo Painel): abas Visão geral, SLA, Demanda e Qualidade. O quadro
   **Atenção agora** mostra o que precisa de ação hoje. Números do setor (ou de todos, para o admin, com
-  filtro de setor) nos últimos 30 ou 90 dias, 12 meses, este mês, mês anterior ou um período
-  personalizado: em aberto, sem responsável, abertos e encerrados no período e o **tempo
+  filtro de setor) do mês vigente, de outro mês escolhido no filtro ou do ano inteiro: em aberto, sem responsável, abertos e encerrados no período e o **tempo
   médio até encerrar** (ex.: "3 h 20 min", "2 d 4 h"). Os gráficos levam à lista já filtrada.
 - **Relatório:** chamados abertos num período, em **Excel** ou **PDF**.
 

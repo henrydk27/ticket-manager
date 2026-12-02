@@ -879,7 +879,8 @@ def test_indicadores_do_painel(client, s, contas):
     assert servicos.painel(s, 365, admin)["agrupamento"] == "mês"
 
     entrar(client, "admin", "admin123")
-    paginas = {aba: client.get(f"/indicadores?dias=90&aba={aba}").get_data(as_text=True)
+    anterior = agora_.replace(day=1) - td(days=1)                    # mês completo: série com várias semanas
+    paginas = {aba: client.get(f"/indicadores?ano={anterior.year}&mes={anterior.month}&aba={aba}").get_data(as_text=True)
                for aba in ("geral", "demanda", "qualidade")}
     for aba, trecho in (("geral", "Abertos x encerrados por semana"), ("geral", "Em aberto por status"),
                         ("geral", "Há quanto tempo estão em aberto"), ("geral", 'class="spark"'),
@@ -1056,14 +1057,20 @@ def test_indicadores_abas_periodos_e_atencao(client, s, contas):
     assert servicos.parado(c, "aguardando", datetime.now()) and servicos.parado(c, "antigos", datetime.now())
     assert f"#{c.id}" in client.get("/chamados?parado=aguardando").get_data(as_text=True)
     assert f"#{c.id}" in client.get("/chamados?parado=antigos").get_data(as_text=True)
-    # períodos
+    # período: mês vigente por padrão, outro mês ou o ano inteiro
     hoje = datetime.now().date()
-    for q in ("periodo=mes", "periodo=mes_anterior", "periodo=365", "periodo=personalizado&de=2026-01-01&ate=2026-01-31",
-              "periodo=personalizado&de=lixo", "periodo=xyz", "aba=sla", "aba=inexistente"):
+    meses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro",
+             "Outubro", "Novembro", "Dezembro"]
+    html = client.get("/indicadores").get_data(as_text=True)
+    assert f"{meses[hoje.month - 1]} de {hoje.year}" in html and f"{hoje.replace(day=1):%d/%m/%Y} a" in html         or hoje.day == 1
+    assert f'<option value="{hoje.month}" selected>' in html
+    html = client.get(f"/indicadores?ano={hoje.year}&mes=todos").get_data(as_text=True)
+    assert f"Ano de {hoje.year}" in html and "Abertos x encerrados por mês" in html         or hoje.month == 1
+    assert f"aba=sla" in html and "mes=todos" in html                                   # as abas mantêm o filtro
+    html = client.get(f"/indicadores?ano={hoje.year}&mes=13").get_data(as_text=True)   # mês futuro/inválido
+    assert f"{meses[hoje.month - 1]} de {hoje.year}" in html
+    for q in ("ano=1990&mes=1", "ano=xyz&mes=abc", "aba=sla", "aba=inexistente", "dias=90"):
         assert client.get(f"/indicadores?{q}").status_code == 200, q
-    html = client.get("/indicadores?periodo=personalizado&de=2026-01-31&ate=2026-01-01").get_data(as_text=True)
-    assert "01/01/2026 a 31/01/2026" in html and 'type="date"' in html
-    assert f"{hoje.replace(day=1):%d/%m/%Y} a {hoje:%d/%m/%Y}" in client.get("/indicadores?periodo=mes").get_data(as_text=True)         or hoje.day == 1
     sair(client)
     # quem só abre chamados: sem abas de equipe e SLA, quadro com os que aguardam a resposta dele
     entrar(client, "ana", "ana12345")

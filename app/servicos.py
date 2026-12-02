@@ -1014,6 +1014,14 @@ def painel(s: Session, dias: int, usuario: Usuario, setor: str | None = None) ->
     return indicadores(s, fim - timedelta(days=dias), fim, usuario, setor)
 
 
+def anos_com_chamados(s: Session) -> list[int]:
+    """Do ano do primeiro chamado até o ano atual (filtro de ano dos indicadores), mais recente primeiro."""
+    primeiro = s.scalar(select(func.min(Chamado.aberto_em)))
+    atual = agora().year
+    inicio = min(primeiro.year, atual) if primeiro else atual
+    return list(range(atual, inicio - 1, -1))
+
+
 def atencao(s: Session, usuario: Usuario, setor: str | None = None) -> list[dict]:
     """Quadro "Atenção agora" dos indicadores: o que precisa de ação hoje (independe do período).
     Cada item: rótulo, quantidade, filtro da lista de chamados e nível (perigo ou alerta)."""

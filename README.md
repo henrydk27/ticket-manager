@@ -64,7 +64,7 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
   depois) e vê **★ Avaliar** no topo do sistema (`python manage.py avisos-diarios`, agendado no cron).
 - **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Demanda e Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o
   usuário há mais de 3 dias úteis, em aberto há mais de 15 dias), cada item abrindo a lista filtrada;
-  períodos de 30/90 dias, 12 meses, este mês, mês anterior ou personalizado; números (em aberto,
+  abre no **mês vigente**, com filtro de mês e ano ou o **ano inteiro**; números (em aberto,
   abertos, encerrados, **1º atendimento**, tempo médio e satisfação); **tempo de solução por
   prioridade** e **tempo esperando o usuário**; **setores que mais abrem** chamados com comparação ao período anterior e linha de tendência; gráficos de abertos x
   encerrados por semana ou mês, status, há quanto tempo estão em aberto, setor x prioridade,
