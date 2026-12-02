@@ -300,6 +300,7 @@ def avaliar(chamado_id: int):
     nota = request.form.get("avaliacao", "")
     try:
         if servicos.avaliar(db(), c, g.usuario, nota, request.form.get("comentario", "")):
+            notificacoes.avaliacao_ruim(c)
             flash(f"Chamado #{c.id} avaliado como {c.avaliacao}. Obrigado!"
                   + (" Seu comentário vai ajudar a melhorar o atendimento." if c.avaliacao_comentario else ""), "ok")
         else:

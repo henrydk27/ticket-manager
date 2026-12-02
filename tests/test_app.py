@@ -1177,3 +1177,26 @@ def test_avaliacao_bom_nao_precisa_de_comentario(client, s, contas):
     s.commit()
     r = client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Regular"})
     assert f"chamado={c.id}" in r.headers["Location"] and "avaliar=Regular" in r.headers["Location"]
+
+
+def test_avaliacao_ruim_avisa_responsavel_e_cpd(client, s, contas, emails):
+    from datetime import datetime, timedelta
+    client.application.extensions["email"].avisos_cpd = "cpd@empresa.com.br"
+    c = chamado(s, "Impressora do fiscal não imprime")          # ana pediu, carlos responsável
+    c.status, c.fechado_em = "Fechado", datetime.now() - timedelta(hours=1)
+    s.commit()
+    entrar(client, "ana", "ana12345")
+    texto = "Trocaram o toner mas continua falhando."
+    client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Ruim",
+                                                   "comentario": texto})
+    assert sorted(para_quem(emails)) == ["carlos@empresa.com.br", "cpd@empresa.com.br"]
+    for m in emails:
+        assert "Avaliação ruim" in m.assunto and texto in m.texto and "Ana" in m.texto
+    emails.clear()
+    # "Regular" e "Bom" não disparam aviso
+    c = chamado(s, "Impressora do fiscal não imprime")
+    c.avaliacao = c.avaliacao_comentario = None
+    s.commit()
+    client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Regular",
+                                                   "comentario": "Poderia ter sido mais rápido."})
+    assert emails == []

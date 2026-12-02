@@ -6,6 +6,7 @@ Regras: ninguém recebe aviso da própria ação, e só recebe quem tem e-mail e
 - comentário            → solicitante e responsável (resposta de quem abriu a um chamado em
                           "Aguardando usuário": o chamado volta para "Em andamento" e o responsável é avisado)
 - mudança de status     → solicitante (encerrado: com link para avaliar; "Aguardando usuário": pede a resposta)
+- avaliação "Ruim"      → responsável e CPD, com o comentário de quem pediu
 - pedido de nova senha  → CPD (config avisos_cpd; vazio = remetente)
 - nova senha liberada   → a própria pessoa, com o passo a passo para entrar
 - conta nova (login)    → CPD
@@ -259,6 +260,33 @@ def mensagens_sla(c: Chamado, r, nivel: int) -> list["correio.Mensagem"]:
                                      texto=render_template("email/aviso.txt", **dados),
                                      html=render_template("email/aviso.html", **dados)))
     return msgs
+
+
+def avaliacao_ruim(c: Chamado) -> None:
+    """Quem pediu avaliou o atendimento como "Ruim": avisa o responsável e o CPD na hora, com o comentário."""
+    from types import SimpleNamespace
+
+    if not correio.ativo() or c.avaliacao != "Ruim":
+        return
+    destinos = []
+    if c.responsavel and c.responsavel.ativo and c.responsavel.email and c.responsavel_id != c.solicitante_id:
+        destinos.append((c.responsavel.email, c.responsavel))
+    cfg = current_app.extensions["email"]
+    cpd = cfg.avisos_cpd or cfg.remetente
+    if cpd and cpd not in [e for e, _u in destinos]:
+        destinos.append((cpd, SimpleNamespace(nome="equipe")))
+    frase = (f"{c.solicitante.nome} ({c.setor}) avaliou o atendimento deste chamado como \"Ruim\" "
+             f"e deixou o comentário abaixo.")
+    link = _link("chamados.detalhe", chamado_id=c.id)
+    for email, quem in destinos:
+        dados = dict(destino=quem, c=c, frase=frase, citacao=_resumo(c.avaliacao_comentario or ""),
+                     botao="Abrir chamado", link=link, cid_marca=correio.CID_MARCA,
+                     nota="Vale um contato com a pessoa para entender o que aconteceu e evitar que se repita.")
+        correio.enviar(correio.Mensagem(
+            para=email, assunto=f"[Chamado #{c.id}] Avaliação ruim: {c.titulo}",
+            texto=render_template("email/aviso.txt", **dados),
+            html=render_template("email/aviso.html", **dados),
+        ))
 
 
 def senha_liberada(u: Usuario) -> bool:
