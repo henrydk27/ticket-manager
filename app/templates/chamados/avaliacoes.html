@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Avaliações pendentes{% endblock %}
+{% from "chamados/_avaliar.html" import form_avaliacao %}
 {% block conteudo %}
 <div class="cabecalho">
   <h1>Avalie seus chamados encerrados</h1>
@@ -14,12 +15,7 @@
       <a href="{{ url_for('chamados.detalhe', chamado_id=p.id) }}"><strong>#{{ p.id }} {{ p.titulo }}</strong></a>
       <p class="suave">Encerrado em {{ p.fechado_em|data }}</p>
     </div>
-    <form method="post" action="{{ url_for('chamados.avaliar', chamado_id=p.id) }}" class="botoes-avaliacao">
-      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-      {% for av in AVALIACOES %}
-      <button class="botao botao-av-{{ av|lower }}" name="avaliacao" value="{{ av }}">{{ av }}</button>
-      {% endfor %}
-    </form>
+    {{ form_avaliacao(p) }}
   </div>
   {% endfor %}
 </div>

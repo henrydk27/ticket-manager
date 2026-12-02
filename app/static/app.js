@@ -292,6 +292,35 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Novo chamado: mostra a prioridade calculada pela matriz impacto x urgência
+  // Avaliação "Regular" ou "Ruim": abre a caixa de comentário antes de enviar
+  document.querySelectorAll("form[data-avaliacao]").forEach((form) => {
+    const caixa = form.querySelector(".avaliacao-comentario");
+    const texto = caixa.querySelector("textarea");
+    const enviar = caixa.querySelector("[data-enviar-avaliacao]");
+    const cancelar = caixa.querySelector("[data-cancelar-avaliacao]");
+    const botoes = Array.from(form.querySelectorAll(".botoes-avaliacao .botao"));
+    const escolher = (botao) => {
+      botoes.forEach((b) => b.classList.toggle("escolhido", b === botao));
+      caixa.hidden = !botao;
+      texto.required = Boolean(botao);
+      if (botao) {
+        enviar.value = botao.value;
+        enviar.textContent = 'Enviar avaliação "' + botao.value + '"';
+        texto.focus();
+      }
+    };
+    form.querySelectorAll("[data-pede-comentario]").forEach((botao) => {
+      botao.addEventListener("click", (e) => {
+        e.preventDefault();
+        escolher(botao);
+      });
+    });
+    if (cancelar) {
+      cancelar.hidden = false;
+      cancelar.addEventListener("click", () => escolher(null));
+    }
+  });
+
   document.querySelectorAll("[data-matriz-prioridade]").forEach((bloco) => {
     const matriz = JSON.parse(bloco.dataset.matrizPrioridade);
     const form = bloco.closest("form");

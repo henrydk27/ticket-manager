@@ -9,7 +9,7 @@ from .. import anexos as arquivos_disco
 from .. import notificacoes, servicos, sla
 from ..anexos import TIPOS_EXIBIVEIS, AnexoInvalido, ler_anexos
 from ..banco import db
-from ..modelos import CATEGORIAS, MATRIZ_PRIORIDADE, STATUS_AGUARDANDO, Comentario, SETORES
+from ..modelos import AVALIACOES, CATEGORIAS, MATRIZ_PRIORIDADE, STATUS_AGUARDANDO, Comentario, SETORES
 from ..seguranca import admin_obrigatorio, login_obrigatorio
 
 bp = Blueprint("chamados", __name__)
@@ -297,13 +297,23 @@ def avaliar(chamado_id: int):
     c = servicos.obter_chamado(db(), chamado_id)
     if c is None:
         abort(404)
+    nota = request.form.get("avaliacao", "")
     try:
-        if servicos.avaliar(db(), c, g.usuario, request.form.get("avaliacao", "")):
-            flash(f"Chamado #{c.id} avaliado como {c.avaliacao}. Obrigado!", "ok")
+        if servicos.avaliar(db(), c, g.usuario, nota, request.form.get("comentario", "")):
+            flash(f"Chamado #{c.id} avaliado como {c.avaliacao}. Obrigado!"
+                  + (" Seu comentário vai ajudar a melhorar o atendimento." if c.avaliacao_comentario else ""), "ok")
         else:
             flash("Este chamado não pode ser avaliado.", "erro")
-    except servicos.ErroValidacao:
-        abort(400)
+    except servicos.FaltaComentario as e:
+        # sem JavaScript (ou comentário curto): volta com a caixa de comentário aberta
+        flash(str(e), "erro")
+        if request.form.get("voltar") == "detalhe":
+            return redirect(url_for("chamados.detalhe", chamado_id=c.id, avaliar=nota, _anchor="avaliar"))
+        return redirect(url_for("chamados.avaliacoes", chamado=c.id, avaliar=nota, _anchor=f"avaliar-{c.id}"))
+    except servicos.ErroValidacao as e:
+        if nota not in AVALIACOES:
+            abort(400)
+        flash(str(e), "erro")
     if request.form.get("voltar") == "detalhe":
         return _voltar(c)
     if servicos.avaliacoes_pendentes(db(), g.usuario):

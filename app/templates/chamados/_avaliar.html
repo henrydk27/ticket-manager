@@ -1,0 +1,28 @@
+{# Formulário de avaliação. "Regular" e "Ruim" pedem um comentário ou sugestão de melhoria:
+   com JavaScript a caixa abre na hora; sem ele, o servidor devolve a página com a caixa aberta. #}
+{% macro form_avaliacao(c, voltar=None) %}
+{% set aberta = request.args.get('avaliar') if request.args.get('avaliar') in AVALIACOES_COM_COMENTARIO
+   and (voltar == 'detalhe' or request.args.get('chamado') == c.id|string) else '' %}
+<form method="post" action="{{ url_for('chamados.avaliar', chamado_id=c.id) }}" class="form-avaliacao"
+      id="avaliar-{{ c.id }}" data-avaliacao>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
+  <div class="botoes-avaliacao">
+    {% for av in AVALIACOES %}
+    <button class="botao botao-av-{{ av|lower }} {{ 'escolhido' if av == aberta }}" name="avaliacao" value="{{ av }}"
+            {% if av in AVALIACOES_COM_COMENTARIO %}data-pede-comentario{% else %}formnovalidate{% endif %}>{{ av }}</button>
+    {% endfor %}
+  </div>
+  <div class="avaliacao-comentario" {% if not aberta %}hidden{% endif %}>
+    <label for="comentario-{{ c.id }}">O que não foi bom? Deixe um comentário ou uma sugestão de melhoria
+      <span class="suave">(obrigatório para "Regular" e "Ruim")</span></label>
+    <textarea id="comentario-{{ c.id }}" name="comentario" rows="3" minlength="10" maxlength="2000"
+              placeholder="Ex.: demorou para alguém responder; o problema voltou no dia seguinte…"
+              {% if aberta %}required autofocus{% endif %}></textarea>
+    <div class="acoes-avaliacao">
+      <button class="botao botao-primario" name="avaliacao" value="{{ aberta }}" data-enviar-avaliacao>Enviar avaliação{% if aberta %} "{{ aberta }}"{% endif %}</button>
+      <button class="botao" type="button" data-cancelar-avaliacao hidden>Cancelar</button>
+    </div>
+  </div>
+</form>
+{% endmacro %}

@@ -379,7 +379,7 @@
   </nav>
   {% if mostrar %}
   <div class="tabela-rolagem"><table class="tabela tabela-avaliacoes">
-    <thead><tr><th>Nº</th><th>Chamado</th><th>Pedido por</th><th>Responsável</th><th>Encerrado em</th><th>Avaliação</th></tr></thead>
+    <thead><tr><th>Nº</th><th>Chamado</th><th>Pedido por</th><th>Responsável</th><th>Encerrado em</th><th>Avaliação</th><th>Comentário / sugestão</th></tr></thead>
     <tbody>
       {% for c in mostrar[:50] %}
       <tr>
@@ -391,6 +391,7 @@
         <td>{{ c.fechado_em|data_hora }}</td>
         <td>{% if c.avaliacao %}<span class="selo-av selo-av-{{ c.avaliacao|lower }}">{{ c.avaliacao }}</span>
           {% else %}<span class="suave">Pendente</span>{% endif %}</td>
+        <td class="col-comentario-av">{{ c.avaliacao_comentario or '' }}</td>
       </tr>
       {% endfor %}
     </tbody>

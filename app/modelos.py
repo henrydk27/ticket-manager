@@ -56,6 +56,7 @@ CATEGORIA_INCIDENTE, CATEGORIA_SOLICITACAO, CATEGORIA_PROBLEMA = "Incidente", "S
 CATEGORIAS_ABERTURA = [CATEGORIA_INCIDENTE, CATEGORIA_SOLICITACAO]
 CATEGORIAS = CATEGORIAS_ABERTURA + [CATEGORIA_PROBLEMA]
 AVALIACOES = ["Bom", "Regular", "Ruim"]
+AVALIACOES_COM_COMENTARIO = ("Regular", "Ruim")      # pedem comentário ou sugestão de melhoria
 SETORES = [
     "Administração", "Compras", "Contábil", "Diretoria", "Enfermaria", "Engenharia", "Expedição", "Fábrica",
     "Faturamento", "Ferramentaria", "Financeiro", "Fiscal", "Inspeção", "Manutenção", "PCP",
@@ -238,6 +239,7 @@ class Chamado(Base):
     fechado_em: Mapped[datetime | None] = mapped_column(DateTime)
     avaliacao: Mapped[str | None] = mapped_column(String(10))
     avaliado_em: Mapped[datetime | None] = mapped_column(DateTime)
+    avaliacao_comentario: Mapped[str | None] = mapped_column(Text)   # obrigatório em "Regular" e "Ruim"
     # lembretes por e-mail para quem abriu avaliar o atendimento (manage.py avisos-diarios)
     lembretes_avaliacao: Mapped[int] = mapped_column(Integer, default=0)
     ultimo_lembrete_em: Mapped[datetime | None] = mapped_column(DateTime)

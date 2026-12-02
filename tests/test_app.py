@@ -1128,3 +1128,52 @@ def test_aba_qualidade_lista_as_avaliacoes(client, s, contas):
     assert f"#{c.id}</a>" not in client.get("/indicadores?aba=qualidade&avaliacao=Bom").get_data(as_text=True)
     assert f"#{c.id}</a>" not in client.get("/indicadores?aba=qualidade&avaliacao=sem").get_data(as_text=True)
     assert client.get("/indicadores?aba=qualidade&avaliacao=xyz").status_code == 200
+
+
+def test_avaliacao_regular_ou_ruim_pede_comentario(client, s, contas):
+    from datetime import datetime, timedelta
+    c = chamado(s, "Impressora do fiscal não imprime")          # ana pediu
+    c.status, c.fechado_em = "Fechado", datetime.now() - timedelta(hours=1)
+    s.commit()
+    entrar(client, "ana", "ana12345")
+    html = client.get(f"/chamados/{c.id}").get_data(as_text=True)
+    assert "data-pede-comentario" in html and 'name="comentario"' in html
+    # sem comentário: não grava e volta com a caixa aberta
+    r = client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Ruim",
+                                                       "voltar": "detalhe"})
+    assert r.status_code == 302 and "avaliar=Ruim" in r.headers["Location"]
+    html = client.get(r.headers["Location"]).get_data(as_text=True)
+    assert "conte em poucas palavras" in html and 'required autofocus' in html
+    assert chamado(s, "Impressora do fiscal não imprime").avaliacao is None
+    # comentário curto demais também não vale
+    client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Regular",
+                                                   "comentario": "ruim"})
+    assert chamado(s, "Impressora do fiscal não imprime").avaliacao is None
+    # com comentário: grava e aparece no chamado e nos indicadores
+    texto = "Demorou dois dias para alguém responder."
+    html = client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Ruim",
+                                                          "comentario": texto, "voltar": "detalhe"},
+                       follow_redirects=True).get_data(as_text=True)
+    assert "avaliado como Ruim" in html and texto in html
+    c = chamado(s, "Impressora do fiscal não imprime")
+    assert (c.avaliacao, c.avaliacao_comentario) == ("Ruim", texto)
+    sair(client)
+    entrar(client, "admin", "admin123")
+    assert texto in client.get("/indicadores?aba=qualidade").get_data(as_text=True)
+
+
+def test_avaliacao_bom_nao_precisa_de_comentario(client, s, contas):
+    from datetime import datetime, timedelta
+    c = chamado(s, "Impressora do fiscal não imprime")
+    c.status, c.fechado_em = "Fechado", datetime.now() - timedelta(hours=1)
+    s.commit()
+    entrar(client, "ana", "ana12345")
+    r = client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Bom"})
+    assert r.status_code == 302
+    c = chamado(s, "Impressora do fiscal não imprime")
+    assert c.avaliacao == "Bom" and c.avaliacao_comentario is None
+    # pela tela de pendentes, sem comentário, volta para ela com a caixa aberta naquele chamado
+    c.avaliacao = None
+    s.commit()
+    r = client.post(f"/chamados/{c.id}/avaliar", data={"csrf": csrf(client, "/chamados"), "avaliacao": "Regular"})
+    assert f"chamado={c.id}" in r.headers["Location"] and "avaliar=Regular" in r.headers["Location"]

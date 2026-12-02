@@ -16,7 +16,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import anexos as arquivos_disco
 from . import sla
 from .anexos import Arquivo
-from .modelos import (AVALIACOES, CATEGORIAS, CATEGORIAS_ABERTURA, IMPACTOS, MATRIZ_PRIORIDADE, URGENCIAS, PAPEIS, PAPEL_ADMIN, PAPEL_USUARIO, PRIORIDADES, SETORES, STATUS,
+from .modelos import (AVALIACOES, AVALIACOES_COM_COMENTARIO, CATEGORIAS, CATEGORIAS_ABERTURA, IMPACTOS, MATRIZ_PRIORIDADE, URGENCIAS, PAPEIS, PAPEL_ADMIN, PAPEL_USUARIO, PRIORIDADES, SETORES, STATUS,
                       STATUS_ABERTO, STATUS_AGUARDANDO, STATUS_ANDAMENTO, STATUS_FECHADO, Anexo, Chamado, Comentario,
                       Equipamento, TentativaLogin, Usuario, agora)
 
@@ -657,7 +657,7 @@ def alterar_status(s: Session, c: Chamado, novo: str, autor: Usuario) -> bool:
         c.fechado_em = agora()
     elif anterior == STATUS_FECHADO:
         c.fechado_em = None  # reaberto
-        c.avaliacao = c.avaliado_em = None
+        c.avaliacao = c.avaliado_em = c.avaliacao_comentario = None
     _evento(s, c, autor, f"Status alterado de \"{anterior}\" para \"{novo}\".")
     s.commit()
     return True
@@ -773,12 +773,26 @@ def registrar_lembretes(s: Session, chamados: list[Chamado]) -> None:
     s.commit()
 
 
-def avaliar(s: Session, c: Chamado, usuario: Usuario, avaliacao: str) -> bool:
+COMENTARIO_AVALIACAO_MIN, COMENTARIO_AVALIACAO_MAX = 10, 2000
+
+
+class FaltaComentario(ErroValidacao):
+    """Avaliação "Regular" ou "Ruim" sem comentário (a tela abre a caixa para escrever)."""
+
+
+def avaliar(s: Session, c: Chamado, usuario: Usuario, avaliacao: str, comentario: str = "") -> bool:
     if avaliacao not in AVALIACOES:
         raise ErroValidacao("Avaliação inválida.")
     if c.solicitante_id != usuario.id or not c.fechado or c.avaliacao:
         return False
+    comentario = (comentario or "").strip()
+    if avaliacao in AVALIACOES_COM_COMENTARIO and len(comentario) < COMENTARIO_AVALIACAO_MIN:
+        raise FaltaComentario("Para avaliar como \"" + avaliacao + "\", conte em poucas palavras o que não foi bom "
+                              "ou o que podemos melhorar.")
+    if len(comentario) > COMENTARIO_AVALIACAO_MAX:
+        raise ErroValidacao(f"O comentário pode ter no máximo {COMENTARIO_AVALIACAO_MAX} caracteres.")
     c.avaliacao, c.avaliado_em = avaliacao, agora()
+    c.avaliacao_comentario = comentario or None
     s.commit()
     return True
 

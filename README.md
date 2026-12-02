@@ -60,6 +60,9 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 - Quem atende pode **mudar o status direto na lista** de chamados, sem abrir o chamado.
 - Mudanças de status, responsável e setor ficam registradas no histórico do chamado.
 - O administrador pode **corrigir o texto de um comentário**; o histórico mostra quem editou e quando.
+- **Avaliação com comentário:** ao avaliar como **Regular** ou **Ruim**, quem pediu precisa escrever o que
+  não foi bom ou uma sugestão de melhoria. O comentário aparece no chamado, em Indicadores → Qualidade e
+  no Excel do relatório.
 - **Lembrete de avaliação:** quem não avaliou um chamado encerrado recebe até 2 e-mails (1 e 4 dias
   depois) e vê **★ Avaliar** no topo do sistema (`python manage.py avisos-diarios`, agendado no cron).
 - **Indicadores** (antigo Painel; `/painel` redireciona): abas **Visão geral, SLA, Demanda e Qualidade**; quadro **Atenção agora** (SLA estourado ou em risco, sem responsável, aguardando o

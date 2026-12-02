@@ -722,3 +722,16 @@ a.usuario-nome { color: var(--texto); }
 .selo-av-regular { background: var(--st-andamento-f); color: var(--st-andamento-t); }
 .selo-av-ruim { background: var(--erro-fundo); color: var(--erro-texto); }
 .tabela-avaliacoes td:nth-child(5), .tabela-avaliacoes td:nth-child(6) { white-space: nowrap; }
+/* Avaliação com comentário obrigatório em "Regular" e "Ruim" */
+.form-avaliacao { display: grid; gap: 10px; }
+.avaliacao-comentario { display: grid; gap: 6px; }
+.avaliacao-comentario[hidden] { display: none; }
+.avaliacao-comentario label { font-weight: 600; margin: 0; }
+.avaliacao-comentario textarea { width: 100%; }
+.acoes-avaliacao { display: flex; gap: 8px; flex-wrap: wrap; }
+.botoes-avaliacao .botao.escolhido { outline: 2px solid currentColor; outline-offset: 1px; }
+.lista-avaliacoes .avaliacao-item .form-avaliacao { flex: 1 1 320px; justify-items: end; }
+.lista-avaliacoes .avaliacao-item .avaliacao-comentario { justify-self: stretch; }
+.comentario-avaliacao { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--borda);
+                        background: var(--superficie-2); white-space: pre-wrap; font-size: .9rem; font-weight: 400; }
+.col-comentario-av { min-width: 220px; white-space: pre-wrap; font-size: .88rem; }

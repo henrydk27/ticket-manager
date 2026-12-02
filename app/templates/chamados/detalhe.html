@@ -12,6 +12,7 @@
 </ul>
 {% endmacro %}
 
+{% from "chamados/_avaliar.html" import form_avaliacao %}
 {% block conteudo %}
 <p class="migalha"><a href="{{ url_for('chamados.lista') }}">‹ Chamados</a></p>
 
@@ -37,15 +38,9 @@
     </div>
 
     {% if c.fechado and not c.avaliacao and c.solicitante_id == usuario.id %}
-    <div class="cartao cartao-destaque">
+    <div class="cartao cartao-destaque" id="avaliar">
       <h2 class="cartao-titulo">Como foi o atendimento?</h2>
-      <form method="post" action="{{ url_for('chamados.avaliar', chamado_id=c.id) }}" class="botoes-avaliacao">
-        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-        <input type="hidden" name="voltar" value="detalhe">
-        {% for av in AVALIACOES %}
-        <button class="botao botao-av-{{ av|lower }}" name="avaliacao" value="{{ av }}">{{ av }}</button>
-        {% endfor %}
-      </form>
+      {{ form_avaliacao(c, 'detalhe') }}
     </div>
     {% endif %}
 
@@ -106,7 +101,8 @@
         <dt>Pedido por</dt><dd>{{ c.solicitante.nome }} <span class="suave">· {{ c.setor }}</span></dd>
         <dt>Aberto em</dt><dd>{{ c.aberto_em|data_hora }}</dd>
         {% if c.fechado_em %}<dt>Encerrado em</dt><dd>{{ c.fechado_em|data_hora }}</dd>{% endif %}
-        {% if c.fechado %}<dt>Avaliação</dt><dd>{{ c.avaliacao or 'Pendente' }}</dd>{% endif %}
+        {% if c.fechado %}<dt>Avaliação</dt><dd>{% if c.avaliacao %}<span class="selo-av selo-av-{{ c.avaliacao|lower }}">{{ c.avaliacao }}</span>{% else %}Pendente{% endif %}
+          {% if c.avaliacao_comentario %}<blockquote class="comentario-avaliacao">{{ c.avaliacao_comentario }}</blockquote>{% endif %}</dd>{% endif %}
         {% set pq = perguntas_prioridade(c.categoria) %}
         {% if c.impacto %}<dt>{{ pq.rotulo_impacto }}</dt><dd>{{ pq.impactos.get(c.impacto, c.impacto) }}</dd>{% endif %}
         {% if c.urgencia %}<dt>{{ pq.rotulo_urgencia }}</dt><dd>{{ pq.urgencias.get(c.urgencia, c.urgencia) }}</dd>{% endif %}
