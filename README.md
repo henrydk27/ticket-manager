@@ -73,7 +73,9 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
   gerados no servidor (`app/graficos.py`), sem biblioteca externa. O tempo
   médio conta **só o expediente** (segunda a sexta, das 7h às 18h; ajuste em
   `EXPEDIENTE_INICIO`, `EXPEDIENTE_FIM` e `DIAS_EXPEDIENTE` em `app/servicos.py`).
-  **Relatório** do período em Excel ou PDF; o PDF começa com o resumo e os mesmos gráficos
+  **Relatório** do período em Excel ou PDF (botão **Relatório** nos Indicadores, já com o mês e o
+  setor escolhidos; supervisor e admin); o PDF começa com o resumo e os mesmos gráficos, incluindo 1º
+  atendimento, tempo por prioridade e setores que mais abrem
   (`app/graficos_pdf.py`).
 
 ## Inventário de TI

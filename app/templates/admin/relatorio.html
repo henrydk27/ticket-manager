@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block titulo %}Relatório{% endblock %}
 {% block conteudo %}
+<p class="migalha"><a href="{{ url_for('admin.indicadores') }}">‹ Indicadores</a></p>
 <div class="cabecalho">
   <h1>Relatório de chamados</h1>
 </div>
@@ -18,11 +19,11 @@
   <div class="linha-campos">
     <div>
       <label for="de">Início</label>
-      <input id="de" type="date" name="de" value="{{ request.args.de or de }}" required>
+      <input id="de" type="date" name="de" value="{{ de }}" required>
     </div>
     <div>
       <label for="ate">Fim</label>
-      <input id="ate" type="date" name="ate" value="{{ request.args.ate or ate }}" required>
+      <input id="ate" type="date" name="ate" value="{{ ate }}" required>
     </div>
   </div>
   <div class="acoes">

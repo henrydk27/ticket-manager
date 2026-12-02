@@ -45,7 +45,7 @@ def _periodo_indicadores(anos: list[int]) -> dict:
         nome = f"{MESES[m - 1]} de {ano}"
     fim = min(fim, momento + timedelta(seconds=1))
     ultimo = (fim - timedelta(seconds=1)).date()
-    return {"ano": ano, "mes": mes, "inicio": inicio, "fim": fim, "nome": nome,
+    return {"ano": ano, "mes": mes, "inicio": inicio, "fim": fim, "nome": nome, "ultimo": ultimo,
             "meses": MESES[:hoje.month if ano == hoje.year else 12],
             "texto": f"{inicio:%d/%m/%Y} a {ultimo:%d/%m/%Y}" if inicio.date() != ultimo else f"{ultimo:%d/%m/%Y}"}
 
@@ -215,10 +215,16 @@ def _periodo() -> tuple[date, date] | None:
 @bp.route("/relatorio")
 @supervisor_obrigatorio
 def relatorio():
+    """Tela de gerar o relatório. Vindo dos indicadores, já traz o período e o setor de lá."""
     hoje = date.today()
+    def data(campo: str, padrao: date) -> str:
+        try:
+            return date.fromisoformat(request.args.get(campo, "")).isoformat()
+        except ValueError:
+            return padrao.isoformat()
     return render_template("admin/relatorio.html", setor=_setor_do_filtro(),
                            setores=list(servicos.atendentes_por_setor(db())),
-                           de=(hoje - timedelta(days=30)).isoformat(), ate=hoje.isoformat())
+                           de=data("de", hoje - timedelta(days=30)), ate=data("ate", hoje))
 
 
 @bp.route("/relatorio/<formato>")

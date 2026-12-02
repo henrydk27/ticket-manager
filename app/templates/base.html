@@ -22,10 +22,7 @@
     <nav class="menu" aria-label="Principal">
       {% set ep = request.endpoint or '' %}
       <a href="{{ url_for('chamados.lista') }}" class="{{ 'ativo' if ep in ('chamados.lista', 'chamados.detalhe') }}">Chamados</a>
-      <a href="{{ url_for('admin.indicadores') }}" class="{{ 'ativo' if ep == 'admin.indicadores' }}">Indicadores</a>
-      {% if usuario.ve_relatorio %}
-      <a href="{{ url_for('admin.relatorio') }}" class="{{ 'ativo' if ep == 'admin.relatorio' }}">Relatório</a>
-      {% endif %}
+      <a href="{{ url_for('admin.indicadores') }}" class="{{ 'ativo' if ep in ('admin.indicadores', 'admin.relatorio') }}">Indicadores</a>
       {% if usuario.ve_documentos %}
       <a href="{{ url_for('documentos.lista') }}" class="{{ 'ativo' if ep.startswith('documentos.') }}">Documentos</a>
       {% endif %}

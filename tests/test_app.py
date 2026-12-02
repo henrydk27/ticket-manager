@@ -173,6 +173,7 @@ def test_telas_por_nivel_de_acesso(client, s, contas):
             assert client.get(url).status_code == esperado[nivel], (login, url)
         menu = client.get("/chamados").get_data(as_text=True)
         assert ">Indicadores<" in menu and ">Relatório<" not in menu and ">Documentos<" not in menu
+        assert ">Relatório</a>" not in client.get("/indicadores").get_data(as_text=True)
         sair(client)
 
     servicos.atualizar_usuario(s, marta, "Manutenção", False, "supervisor")    # supervisor que não atende
@@ -180,7 +181,9 @@ def test_telas_por_nivel_de_acesso(client, s, contas):
     for url, esperado in TELAS.items():
         assert client.get(url).status_code == esperado[1], ("supervisor", url)
     menu = client.get("/chamados").get_data(as_text=True)
-    assert ">Relatório<" in menu and ">Documentos<" in menu and ">Inventário<" not in menu
+    assert ">Relatório<" not in menu and ">Documentos<" in menu and ">Inventário<" not in menu   # relatório saiu do menu
+    ind = client.get("/indicadores").get_data(as_text=True)
+    assert ">Relatório</a>" in ind and "/relatorio?de=" in ind                             # botão nos indicadores
     sair(client)
 
     entrar(client, "admin", "admin123")
@@ -1103,3 +1106,10 @@ def test_tempos_de_atendimento_espera_e_setores(s, contas):
     assert round(d["tempos"]["total"]["espera_pct"]) == 30
     assert d["resumo"]["atendimento"] == 1
     assert d["setores_abrem"][0] == {"nome": "Fiscal", "n": 1, "ant": 0, "var": None}
+
+
+def test_relatorio_vem_com_o_periodo_dos_indicadores(client, s, contas):
+    entrar(client, "admin", "admin123")
+    html = client.get("/relatorio?de=2026-11-01&ate=2026-11-30&setor=T.I").get_data(as_text=True)
+    assert 'value="2026-11-01"' in html and 'value="2026-11-30"' in html and "‹ Indicadores" in html
+    assert "lixo" not in client.get("/relatorio?de=lixo").get_data(as_text=True)

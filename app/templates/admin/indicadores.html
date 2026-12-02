@@ -59,6 +59,10 @@
       {% for a in anos %}<option {{ 'selected' if a == per.ano }}>{{ a }}</option>{% endfor %}
     </select>
     <noscript><button class="botao" type="submit">Aplicar</button></noscript>
+    {% if usuario.ve_relatorio %}
+    <a class="botao botao-primario" href="{{ url_for('admin.relatorio', de=per.inicio.date().isoformat(), ate=per.ultimo.isoformat(), **({'setor': setor} if setor else {})) }}"
+       title="Gerar o relatório em Excel ou PDF deste período">Relatório</a>
+    {% endif %}
   </form>
 </div>
 

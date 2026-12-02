@@ -242,6 +242,42 @@ def tabela_sla(x: dict | None, estilos, largura: float):
                       f"{x['estourados']} estourado(s)", sub), Spacer(1, 2 * mm), t]
 
 
+def tabela_tempos(tp: dict | None, estilos, largura: float):
+    """Tempo de solução por prioridade: médias dos encerrados no período (horas de expediente)."""
+    if not tp or not tp["total"]["n"]:
+        return ""
+    def h(v):
+        return formatos.horas(v) if v else "—"
+    tit = estilos["BodyText"].clone("tp_t", fontName="Helvetica-Bold", fontSize=9.5, leading=12, textColor=TINTA)
+    sub = estilos["BodyText"].clone("tp_s", fontSize=7, leading=9, textColor=TINTA2)
+    cab = estilos["BodyText"].clone("tp_c", fontSize=7.5, leading=9, fontName="Helvetica-Bold", textColor=colors.white)
+    linhas = [[Paragraph(x, cab) for x in ("Prioridade", "Encerr.", "1º atend.", "Até encerrar", "Esperando o usuário")]]
+    for x in tp["prioridades"] + [dict(tp["total"], nome="Todos")]:
+        linhas.append([x["nome"], x["n"], h(x["atendimento"]) if x["n"] else "—", h(x["solucao"]), h(x["espera"])])
+    t = Table(linhas, colWidths=[largura * f for f in (0.2, 0.13, 0.2, 0.22, 0.25)], hAlign="LEFT")
+    t.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F3A5F")),
+        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3F5F8")]),
+        ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#C8CDD5")),
+        ("FONTSIZE", (0, 1), (-1, -1), 8), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ("FONTNAME", (0, -1), (-1, -1), "Helvetica-Bold"),
+    ]))
+    return [Paragraph("Tempo de solução por prioridade", tit),
+            Paragraph("Médias dos encerrados no período, em horas de expediente", sub), Spacer(1, 2 * mm), t]
+
+
+def setores_abrem(itens: list[dict], largura: float):
+    """Setores que mais abrem chamados, com a diferença para o período anterior no rótulo."""
+    def rotulo(x):
+        if not x["ant"]:
+            return f"{x['nome']} (novo)"
+        dif = x["n"] - x["ant"]
+        return f"{x['nome']} ({'+' if dif > 0 else ''}{dif})" if dif else x["nome"]
+    return barras("Setores que mais abrem chamados", [(rotulo(x), [x["n"]]) for x in itens], [S1], largura,
+                  sub="Abertos no período pelo setor de quem pediu (entre parênteses: diferença para o anterior)",
+                  vazio="Nenhum chamado aberto no período.")
+
+
 def resumo(d: dict, estilos, largura_util: float) -> list:
     """Flowables das páginas de resumo."""
     r = d["resumo"]
@@ -253,6 +289,8 @@ def resumo(d: dict, estilos, largura_util: float) -> list:
         ("Em aberto agora", str(r["abertos"]), f"{r['sem_responsavel']} sem responsável"),
         ("Abertos no período", str(r["novos"]), _variacao(r["novos_var"])),
         ("Encerrados no período", str(r["fechados"]), _variacao(r["fechados_var"])),
+        ("Tempo médio de 1º atendimento", formatos.horas(r["atendimento"]) if r.get("atendimento") is not None
+         else "—", "abertos no período; " + _variacao(r.get("atendimento_var"))),
         ("Tempo médio até encerrar", formatos.horas(r["tempo_medio"]), "em horário de expediente; "
          + _variacao(r["tempo_var"])),
         ("Satisfação", sat, f"{r['avaliacoes']} avaliação(ões), \"Bom\""),
@@ -282,12 +320,16 @@ def resumo(d: dict, estilos, largura_util: float) -> list:
                   colWidths=[meia + 10 * mm, meia])
     cat = Table([[categorias(d["por_categoria"], meia), tabela_sla(d.get("sla"), estilos, meia)]],
                 colWidths=[meia + 10 * mm, meia])
-    for t in (grade, meio, baixo, cat):
+    tempos = Table([[tabela_tempos(d.get("tempos"), estilos, meia),
+                     setores_abrem(d.get("setores_abrem") or [], meia)]],
+                   colWidths=[meia + 10 * mm, meia])
+    for t in (grade, meio, baixo, cat, tempos):
         t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
 
     partes = [tabela, Spacer(1, 5 * mm), grade, Spacer(1, 4 * mm), KeepTogether([meio]), Spacer(1, 4 * mm),
-              KeepTogether([baixo]), Spacer(1, 4 * mm), KeepTogether([cat])]
+              KeepTogether([baixo]), Spacer(1, 4 * mm), KeepTogether([cat]), Spacer(1, 4 * mm),
+              KeepTogether([tempos])]
     if d["responsaveis"]:
         cab = estilos["BodyText"].clone("resp_c", fontSize=8, fontName="Helvetica-Bold", textColor=colors.white)
         cel = estilos["BodyText"].clone("resp_l", fontSize=8, leading=10)

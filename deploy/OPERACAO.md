@@ -218,7 +218,8 @@ Arquivos aceitos: PDF, Word, Excel, PowerPoint, texto e imagens, até o limite `
   **Atenção agora** mostra o que precisa de ação hoje. Números do setor (ou de todos, para o admin, com
   filtro de setor) do mês vigente, de outro mês escolhido no filtro ou do ano inteiro: em aberto, sem responsável, abertos e encerrados no período e o **tempo
   médio até encerrar** (ex.: "3 h 20 min", "2 d 4 h"). Os gráficos levam à lista já filtrada.
-- **Relatório:** chamados abertos num período, em **Excel** ou **PDF**.
+- **Relatório:** botão **Relatório** na tela de Indicadores (já vem com o período e o setor de lá).
+  Chamados abertos num período, em **Excel** ou **PDF**.
 
 ## Comandos úteis no servidor
 
