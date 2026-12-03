@@ -8,7 +8,7 @@ from flask import (Blueprint, abort, flash, g, redirect, render_template, reques
 from .. import exportacao, notificacoes, servicos, sla
 from ..banco import db
 from ..modelos import AVALIACOES, PAPEIS, SETOR_TI, SETORES, Usuario, agora
-from ..seguranca import admin_obrigatorio, login_obrigatorio, supervisor_obrigatorio
+from ..seguranca import admin_obrigatorio, login_obrigatorio
 
 bp = Blueprint("admin", __name__)
 
@@ -121,36 +121,38 @@ def usuario_novo():
     if request.method == "POST":
         try:
             u = servicos.cadastrar_pelo_admin(db(), f.get("nome", ""), f.get("login", ""), f.get("email", ""),
-                                              f.get("setor", ""), f.get("atende") == "1", f.get("papel", ""))
+                                              f.get("setor", ""), f.get("atende") == "1", f.get("papel", ""),
+                                              f.getlist("telas"))
         except servicos.ErroValidacao as e:
             flash(str(e), "erro")
         else:
             flash(f"Conta de {u.nome} criada. No primeiro acesso, a pessoa digita só o usuário "
                   f"\u201c{u.login}\u201d e clica em Entrar para criar a própria senha (prazo de 7 dias).", "ok")
             return redirect(url_for("admin.usuarios", _anchor=f"u{u.id}"))
-    return render_template("admin/usuario.html", conta=None, form=f)
+    return render_template("admin/usuario.html", conta=None, form=f,
+                           telas=f.getlist("telas") if request.method == "POST" else [])
 
 
 @bp.route("/usuarios/<int:usuario_id>/editar", methods=["GET", "POST"])
 @admin_obrigatorio
 def usuario_editar(usuario_id: int):
-    """Corrige nome, usuário, e-mail, setor, perfil e "atende chamados" de uma conta."""
+    """Corrige nome, usuário, e-mail, setor, perfil, "atende chamados" e as telas de uma conta."""
     u = _alvo(usuario_id)
     if request.method == "POST":
         f = request.form
         try:
             servicos.editar_usuario(db(), u, g.usuario, f.get("nome", ""), f.get("login", ""),
                                     f.get("email", ""), f.get("setor", ""), f.get("atende") == "1",
-                                    f.get("papel", ""))
+                                    f.get("papel", ""), f.getlist("telas"))
         except servicos.ErroValidacao as e:
             db().rollback()
             flash(str(e), "erro")
-            return render_template("admin/usuario.html", conta=u, form=f)
+            return render_template("admin/usuario.html", conta=u, form=f, telas=f.getlist("telas"))
         flash(f"Dados de {u.nome} salvos.", "ok")
         return redirect(url_for("admin.usuarios", _anchor=f"u{u.id}"))
     form = {"nome": u.nome, "login": u.login, "email": u.email or "", "setor": u.setor,
             "papel": u.papel, "atende": "1" if u.atende else ""}
-    return render_template("admin/usuario.html", conta=u, form=form)
+    return render_template("admin/usuario.html", conta=u, form=form, telas=(u.telas or "").split(","))
 
 
 @bp.route("/usuarios/<int:usuario_id>/ativo", methods=["POST"])
@@ -214,7 +216,7 @@ def _periodo() -> tuple[date, date] | None:
 
 
 @bp.route("/relatorio")
-@supervisor_obrigatorio
+@login_obrigatorio
 def relatorio():
     """Tela de gerar o relatório. Vindo dos indicadores, já traz o período e o setor de lá."""
     hoje = date.today()
@@ -229,7 +231,7 @@ def relatorio():
 
 
 @bp.route("/relatorio/<formato>")
-@supervisor_obrigatorio
+@login_obrigatorio
 def relatorio_arquivo(formato: str):
     if formato not in ("excel", "pdf"):
         abort(404)

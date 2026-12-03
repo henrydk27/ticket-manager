@@ -17,6 +17,17 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship,
 PAPEL_USUARIO, PAPEL_SUPERVISOR, PAPEL_ADMIN = "usuario", "supervisor", "admin"
 PAPEIS = {PAPEL_USUARIO: "Usuário", PAPEL_SUPERVISOR: "Supervisor", PAPEL_ADMIN: "Administrador"}
 
+# Telas liberadas por pessoa no cadastro (Usuários > Editar). Chamados, Indicadores e Relatório
+# são de todos; Usuários é só do administrador, que vê todas as telas.
+TELAS = {"documentos": "Documentos", "preventivas": "Preventivas", "diagramas": "Diagramas",
+         "inventario": "Inventário"}
+TELAS_DESCRICAO = {
+    "documentos": "Consulta os documentos da empresa (cadastrar e editar é do administrador).",
+    "preventivas": "Registra preventivas e acompanha as Tarefas da T.I.",
+    "diagramas": "Consulta os diagramas de rede e infraestrutura.",
+    "inventario": "Consulta e cadastra equipamentos do inventário.",
+}
+
 STATUS_ABERTO, STATUS_ANDAMENTO, STATUS_AGUARDANDO, STATUS_FECHADO = (
     "Aberto", "Em andamento", "Aguardando usuário", "Fechado")
 STATUS = [STATUS_ABERTO, STATUS_ANDAMENTO, STATUS_AGUARDANDO, STATUS_FECHADO]
@@ -146,6 +157,8 @@ class Usuario(Base):
     senha_solicitada_em: Mapped[datetime | None] = mapped_column(DateTime)
     criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora)
     ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime)
+    # Telas além de Chamados, Indicadores e Relatório, separadas por vírgula (chaves de TELAS)
+    telas: Mapped[str] = mapped_column(String(200), default="", server_default="")
 
     @property
     def is_admin(self) -> bool:
@@ -165,14 +178,33 @@ class Usuario(Base):
         """Vê os chamados enviados ao próprio setor: quem atende e o supervisor."""
         return self.is_admin or (self.ativo and (self.atende or self.is_supervisor))
 
-    # Telas liberadas pelo nível de acesso (independe de "Atende chamados")
+    # Telas: Chamados, Indicadores e Relatório são de todos; as outras são liberadas no cadastro
+    # (o administrador vê todas). O perfil só decide quais chamados a pessoa enxerga.
+    @property
+    def telas_liberadas(self) -> list[str]:
+        if self.is_admin:
+            return list(TELAS)
+        marcadas = set((self.telas or "").split(","))
+        return [t for t in TELAS if t in marcadas]
+
+    def pode(self, tela: str) -> bool:
+        return tela in self.telas_liberadas
+
     @property
     def ve_relatorio(self) -> bool:
-        return self.is_admin or self.is_supervisor
+        return True
 
     @property
     def ve_documentos(self) -> bool:
-        return self.is_admin or self.is_supervisor
+        return self.pode("documentos")
+
+    @property
+    def ve_preventivas(self) -> bool:
+        return self.pode("preventivas")
+
+    @property
+    def ve_diagramas(self) -> bool:
+        return self.pode("diagramas")
 
     @property
     def papel_nome(self) -> str:
@@ -198,18 +230,17 @@ class Usuario(Base):
 
     @property
     def cuida_inventario(self) -> bool:
-        """Só administradores acessam o inventário."""
-        return self.is_admin
+        return self.pode("inventario")
+
+    @property
+    def atende_ti(self) -> bool:
+        """Administradores e quem atende a T.I: equipe das Tarefas da T.I (independe das telas)."""
+        return self.is_admin or (self.ativo and self.atende and self.setor == SETOR_TI)
 
     @property
     def classifica_chamados(self) -> bool:
         """Reclassifica a categoria (inclusive como Problema): administradores e quem atende a T.I."""
-        return self.faz_preventiva
-
-    @property
-    def faz_preventiva(self) -> bool:
-        """Registra preventivas: administradores e quem atende a T.I."""
-        return self.is_admin or (self.ativo and self.atende and self.setor == SETOR_TI)
+        return self.atende_ti
 
 
 class Chamado(Base):

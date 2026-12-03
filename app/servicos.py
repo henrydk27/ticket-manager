@@ -18,7 +18,7 @@ from . import sla
 from .anexos import Arquivo
 from .modelos import (AVALIACOES, AVALIACOES_COM_COMENTARIO, CATEGORIAS, CATEGORIAS_ABERTURA, IMPACTOS, MATRIZ_PRIORIDADE, URGENCIAS, PAPEIS, PAPEL_ADMIN, PAPEL_USUARIO, PRIORIDADES, SETORES, STATUS,
                       STATUS_ABERTO, STATUS_AGUARDANDO, STATUS_ANDAMENTO, STATUS_FECHADO, Anexo, Chamado, Comentario,
-                      Equipamento, TentativaLogin, Usuario, agora)
+                      Equipamento, TentativaLogin, Usuario, agora, TELAS)
 
 
 class ErroValidacao(ValueError):
@@ -101,20 +101,26 @@ def _dados_conta_admin(s: Session, nome: str, login: str, email: str, setor: str
     return nome, login, email or None
 
 
+def juntar_telas(telas) -> str:
+    """Telas marcadas no cadastro, na ordem de TELAS; ignora o que não existe."""
+    marcadas = set(telas or ())
+    return ",".join(t for t in TELAS if t in marcadas)
+
+
 def cadastrar_pelo_admin(s: Session, nome: str, login: str, email: str, setor: str, atende: bool,
-                         papel: str) -> Usuario:
+                         papel: str, telas=()) -> Usuario:
     """Conta criada pelo admin (ex.: para atribuir equipamentos). Sem senha: a pessoa cria a
     própria no primeiro acesso. O e-mail é opcional aqui; se faltar, é pedido depois do login."""
     nome, login, email = _dados_conta_admin(s, nome, login, email, setor, papel)
     u = Usuario(nome=nome, login=login, email=email, setor=setor, atende=atende, papel=papel,
-                senha_hash=_senha_inutilizavel(), senha_liberada_em=agora())
+                telas=juntar_telas(telas), senha_hash=_senha_inutilizavel(), senha_liberada_em=agora())
     s.add(u)
     s.commit()
     return u
 
 
 def editar_usuario(s: Session, alvo: Usuario, ator: Usuario, nome: str, login: str, email: str,
-                   setor: str, atende: bool, papel: str) -> None:
+                   setor: str, atende: bool, papel: str, telas=None) -> None:
     """Admin corrige os dados de uma conta (ex.: quem se cadastrou com nome ou setor errado).
 
     A senha não muda. Ninguém muda o próprio perfil, e o sistema mantém pelo menos um admin.
@@ -127,6 +133,8 @@ def editar_usuario(s: Session, alvo: Usuario, ator: Usuario, nome: str, login: s
         raise ErroValidacao("O sistema precisa de pelo menos um administrador ativo.")
     alvo.nome, alvo.login, alvo.email = nome, login, email
     alvo.setor, alvo.atende, alvo.papel = setor, atende, papel
+    if telas is not None and papel != PAPEL_ADMIN:   # administrador vê todas: guarda a seleção anterior
+        alvo.telas = juntar_telas(telas)
     _liberar_chamados(s, alvo)
     s.commit()
 
@@ -270,8 +278,8 @@ def _liberar_chamados(s: Session, u: Usuario) -> None:
             c.responsavel_id = None
 
 
-def atualizar_usuario(s: Session, alvo: Usuario, setor: str, atende: bool, papel: str) -> None:
-    """Admin define setor, se a pessoa atende chamados do setor e o perfil."""
+def atualizar_usuario(s: Session, alvo: Usuario, setor: str, atende: bool, papel: str, telas=None) -> None:
+    """Admin define setor, se a pessoa atende chamados do setor, o perfil e (se informado) as telas."""
     if setor not in SETORES:
         raise ErroValidacao("Setor inválido.")
     if papel not in PAPEIS:
@@ -279,6 +287,8 @@ def atualizar_usuario(s: Session, alvo: Usuario, setor: str, atende: bool, papel
     if alvo.is_admin and papel != PAPEL_ADMIN and _admins_ativos(s) <= 1:
         raise ErroValidacao("O sistema precisa de pelo menos um administrador ativo.")
     alvo.setor, alvo.atende, alvo.papel = setor, atende, papel
+    if telas is not None:
+        alvo.telas = juntar_telas(telas)
     _liberar_chamados(s, alvo)
     s.commit()
 

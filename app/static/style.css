@@ -735,3 +735,10 @@ a.usuario-nome { color: var(--texto); }
 .comentario-avaliacao { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--borda);
                         background: var(--superficie-2); white-space: pre-wrap; font-size: .9rem; font-weight: 400; }
 .col-comentario-av { min-width: 220px; white-space: pre-wrap; font-size: .88rem; }
+
+/* Usuários: telas que a pessoa pode acessar */
+.telas-acesso { border: 1px solid var(--borda); border-radius: 8px; padding: 12px 16px 6px; margin: 18px 0 8px; }
+.telas-acesso legend { font-weight: 600; padding: 0 6px; }
+.telas-acesso .opcao { align-items: flex-start; margin: 8px 0; }
+.telas-acesso .opcao input { margin-top: 3px; }
+.col-telas { font-size: .9em; }

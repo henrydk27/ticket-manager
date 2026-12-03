@@ -24,7 +24,8 @@ def popular(s: Session, chamados: bool = True) -> dict:
     for login, (nome, setor, senha, atende) in CONTAS.items():
         conta = servicos.criar_conta(s, nome, login, f"{login}@empresa.com.br", setor, senha)
         servicos.atualizar_usuario(s, conta, setor, atende,
-                                   PAPEL_ADMIN if login == "admin" else PAPEL_USUARIO)
+                                   PAPEL_ADMIN if login == "admin" else PAPEL_USUARIO,
+                                   ["preventivas", "diagramas"] if setor == "T.I" and atende else [])
         u[login] = conta
     if not chamados:
         return u

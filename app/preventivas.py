@@ -170,8 +170,8 @@ def registrar(s: Session, eq: Equipamento, tecnico: Usuario, data_txt: str, resu
     """Grava a preventiva, registra no histórico e, se houver item com problema, abre um chamado."""
     from . import servicos
 
-    if not tecnico.faz_preventiva:
-        raise ErroValidacao("Só administradores e quem atende a T.I registram preventivas.")
+    if not tecnico.ve_preventivas:
+        raise ErroValidacao("Registrar preventivas precisa da tela Preventivas liberada no cadastro.")
     try:
         quando = date.fromisoformat(data_txt or "")
     except ValueError:

@@ -19,9 +19,10 @@
 </div>
 {% endif %}
 
-<p class="suave">O <strong>perfil</strong> define as telas: <strong>Usuário</strong> vê Chamados e Indicadores;
-  <strong>Supervisor</strong> também Relatório, Documentos e os chamados do seu setor;
-  <strong>Administrador</strong> vê tudo. Para mudar dados, perfil, senha ou desativar uma conta, use <strong>Editar</strong>.</p>
+<p class="suave">Todos veem <strong>Chamados</strong>, <strong>Indicadores</strong> e o <strong>Relatório</strong>; as outras
+  telas são marcadas em <strong>Editar</strong>, conta a conta. O <strong>perfil</strong> decide quais chamados a pessoa
+  vê: <strong>Usuário</strong>, os que abriu; <strong>Supervisor</strong>, também os do setor; <strong>Administrador</strong>,
+  todos (e todas as telas).</p>
 
 <div class="resumo-situacoes">
   {% for chave, rotulo in SITUACOES_CONTA.items() %}
@@ -55,7 +56,7 @@
 <div class="tabela-rolagem">
 <table class="tabela tabela-usuarios">
   <thead>
-    <tr><th>Nome</th><th>Setor</th><th>Atende chamados</th><th>Perfil</th><th>Último acesso</th><th></th></tr>
+    <tr><th>Nome</th><th>Setor</th><th>Atende chamados</th><th>Perfil</th><th>Telas</th><th>Último acesso</th><th></th></tr>
   </thead>
   <tbody>
     {% for u, total in usuarios %}
@@ -69,6 +70,7 @@
       <td>{{ u.setor }}</td>
       <td>{{ 'Sim' if u.atende else '—' }}</td>
       <td>{{ u.papel_nome }}{% if u.id == usuario.id %} <span class="suave">(você)</span>{% endif %}</td>
+      <td class="col-telas">{% if u.is_admin %}Todas{% else %}{% for t in u.telas_liberadas %}{{ TELAS[t] }}{{ ', ' if not loop.last }}{% else %}<span class="suave">só as básicas</span>{% endfor %}{% endif %}</td>
       <td class="col-data">{{ u.ultimo_acesso|data_hora or '—' }}</td>
       <td class="col-acoes"><a class="botao botao-pequeno {{ 'botao-primario' if u.ativo and u.senha_solicitada_em }}" href="{{ link }}">Editar</a></td>
     </tr>

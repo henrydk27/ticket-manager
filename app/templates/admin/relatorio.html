@@ -8,7 +8,7 @@
 
 <form class="cartao formulario formulario-estreito" method="get">
   <p class="suave">Chamados abertos no período, com setor, status, responsável e avaliação.
-    {% if not usuario.is_admin %}Somente do setor {{ usuario.setor }}.{% endif %}</p>
+    {% if usuario.is_admin %}{% elif usuario.ve_setor %}Somente do setor {{ usuario.setor }} e os que você abriu.{% else %}Somente os chamados que você abriu.{% endif %}</p>
   {% if usuario.is_admin %}
   <label for="setor">Setor</label>
   <select id="setor" name="setor">

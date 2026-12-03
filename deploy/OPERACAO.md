@@ -33,18 +33,19 @@ escolha da pessoa.
 | Alguém deixou de atender | **Editar** → desmarque **Atende chamados** → **Salvar alterações**; os chamados em aberto com ela ficam sem responsável |
 | Mudou de setor | **Usuários** → **Editar** → troque o **Setor** → **Salvar alterações** (a pessoa não consegue mudar sozinha) |
 | Achar uma conta | **Usuários** → busque por nome, usuário ou e-mail, ou filtre por setor, perfil e situação (os números do topo também filtram) |
-| Cadastro com dado errado | **Usuários** → **Editar** → corrija nome, usuário, e-mail, setor ou perfil → **Salvar alterações** (a senha não muda; se trocar o usuário, avise a pessoa) |
+| Cadastro com dado errado | **Usuários** → **Editar** → corrija nome, usuário, e-mail, setor, perfil ou telas → **Salvar alterações** (a senha não muda; se trocar o usuário, avise a pessoa) |
 | Esqueceu a senha | A pessoa clica em **Solicitar nova senha** no login e o CPD recebe um e-mail (o menu **Usuários** mostra um contador). Confirme com ela → **Usuários** → **Editar** → **Liberar nova senha**. Ela recebe um e-mail com o passo a passo e entra digitando **só o usuário** e cria a senha nova (prazo de 7 dias; vencido, libere de novo) |
 | Saiu da empresa | **Usuários** → **Editar** → **Desativar conta** (o acesso é cortado na hora; os chamados dela continuam no histórico) |
 | Conta criada por engano ou duplicada | **Editar** → **Desativar conta** → **Apagar usuário**. Só funciona para quem não tem chamados, comentários, anexos nem equipamentos; quem tem continua desativado |
-| Supervisor de um setor | **Usuários** → **Editar** → confira o **Setor** → perfil **Supervisor** → **Salvar alterações** (vê os chamados do setor, Relatório e Documentos) |
+| Liberar uma tela (Documentos, Preventivas, Diagramas, Inventário) | **Usuários** → **Editar** → em **Telas que pode acessar**, marque ou desmarque → **Salvar alterações** (vale no próximo clique da pessoa) |
+| Supervisor de um setor | **Usuários** → **Editar** → confira o **Setor** → perfil **Supervisor** → **Salvar alterações** (vê os chamados do setor; as telas extras são marcadas à parte) |
 | Outro administrador | **Usuários** → **Editar** → perfil **Administrador** → **Salvar alterações** (vê todos os chamados; o sistema sempre mantém pelo menos um) |
 | Mudar o status rápido | Na lista de **Chamados**, troque o status na própria linha (só nos chamados que você atende); salva na hora e manda o mesmo aviso por e-mail |
 | Apagar um chamado | Só o administrador: abra o chamado → **Apagar chamado** (permanente) |
 | Corrigir um comentário | Só o administrador: no histórico do chamado, **Editar** embaixo do comentário → **Salvar**. Fica escrito "editado por … em …". Registros automáticos (status, encaminhamento) não são editáveis |
 
-A tela **Usuários** é só a lista: tudo o que muda numa conta (dados, setor, perfil, atende
-chamados, senha, desativar e apagar) fica na tela que abre em **Editar**. O navegador avisa se
+A tela **Usuários** é a lista (com a coluna **Telas** de cada um): tudo o que muda numa conta (dados,
+setor, perfil, atende chamados, telas, senha, desativar e apagar) fica na tela que abre em **Editar**. O navegador avisa se
 você tentar sair dela sem salvar.
 
 Um setor só aparece na tela de novo chamado quando tem pelo menos uma pessoa marcada como
@@ -52,24 +53,31 @@ Um setor só aparece na tela de novo chamado quando tem pelo menos uma pessoa ma
 
 ### Quem vê o quê
 
-| | Chamados | Indicadores | Relatório | Documentos | Inventário e Usuários |
-|---|---|---|---|---|---|
-| **Usuário** | os que abriu (+ os do setor, se atende) | sim | — | — | — |
-| **Supervisor** | os do seu setor + os que abriu | sim | do seu setor | consulta | — |
-| **Administrador** | todos | todos os setores (com filtro) | todos os setores | consulta e publica | sim |
+**Telas.** Todos veem **Chamados**, **Indicadores** e **Relatório**. As outras são liberadas conta a
+conta em **Usuários** → **Editar** → **Telas que pode acessar**: **Documentos**, **Preventivas** (com as
+Tarefas da T.I), **Diagramas** e **Inventário**. Conta nova começa só com as de todos. O
+**Administrador** vê todas, inclusive **Usuários**, que é só dele. Quem não tem a tela não a vê no menu
+e recebe "acesso negado" se digitar o endereço.
 
-As **telas** dependem só do nível de acesso. **Atende chamados** é independente: define quem
-aparece na lista de funcionários ao abrir um chamado e quem atende (assume, muda status,
-encaminha) os chamados do próprio setor. O supervisor vê os chamados do setor mesmo sem atender.
-Em **Indicadores**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
-que abriu.
+**Perfil.** Decide **quais chamados** a pessoa enxerga (nas três telas de todos):
+
+| | Chamados | Indicadores e Relatório |
+|---|---|---|
+| **Usuário** | os que abriu (+ os do setor, se atende) | do setor, se atende; senão, os que abriu |
+| **Supervisor** | os do seu setor + os que abriu | do seu setor |
+| **Administrador** | todos | todos os setores (com filtro) |
+
+**Atende chamados** é independente: define quem aparece na lista de funcionários ao abrir um chamado
+e quem atende (assume, muda status, encaminha) os chamados do próprio setor. O supervisor vê os
+chamados do setor mesmo sem atender. Quem atende a T.I também reclassifica chamados e entra na
+equipe das Tarefas da T.I, com ou sem a tela Preventivas.
 
 Para impedir que qualquer pessoa crie conta, defina `cadastro_aberto = false` no
 `config.ini` (veja [Mudar a configuração](#mudar-a-configuração)).
 
 ## Inventário de TI
 
-Menu **Inventário**, visível só para **administradores**.
+Menu **Inventário**, para quem tem a tela liberada no cadastro (apagar equipamento é só do administrador).
 
 | Situação | O que fazer |
 |---|---|
@@ -88,7 +96,7 @@ Depois de salvar, o sistema volta para a lista. A coluna Patrimônio ordena pelo
 
 ## Revisão preventiva
 
-Menu **Preventivas**, para **administradores** e quem **atende a T.I**.
+Menu **Preventivas** (com as Tarefas da T.I), para quem tem a tela liberada no cadastro.
 
 | Situação | O que fazer |
 |---|---|
@@ -200,7 +208,7 @@ funcionando e manda o mesmo e-mail.)
 
 ## Diagramas
 
-Menu **Diagramas**, visível para **administradores** e quem **atende a T.I**.
+Menu **Diagramas**, para quem tem a tela liberada no cadastro (enviar e editar é do administrador).
 
 | Situação | O que fazer |
 |---|---|
@@ -213,7 +221,7 @@ no GitHub: eles mostram IPs e a estrutura interna.
 
 ## Documentos
 
-Menu **Documentos**, visível para **supervisores e administradores**: termos, regras, procedimentos
+Menu **Documentos**, para quem tem a tela liberada no cadastro: termos, regras, procedimentos
 e formulários internos.
 
 | Situação | O que fazer |
@@ -520,7 +528,7 @@ sudo systemctl start ticket-manager
 |---|---|
 | Página não abre | O servidor está ligado? `sudo systemctl status nginx ticket-manager --no-pager` |
 | Visual antigo ou botão que não responde depois de atualizar | Recarregue com **Ctrl+F5** (só pode acontecer com quem abriu o sistema antes da atualização que passou a versionar os arquivos) |
-| Menu **Inventário** não aparece | Só administradores veem o inventário: em **Usuários**, mude o perfil da pessoa para **Administrador** |
+| Menu (Documentos, Preventivas, Diagramas, Inventário) não aparece | **Usuários** → **Editar** → marque a tela em **Telas que pode acessar** |
 | `502 Bad Gateway` | Serviço parado ou com erro: veja os erros com `journalctl` (tabela acima) |
 | Ninguém consegue entrar como administrador | `sudo -u ticketapp TICKET_MANAGER_CONFIG=/etc/ticket-manager/config.ini .venv/bin/python manage.py tornar-admin LOGIN` (dentro de `/opt/ticket-manager`) |
 | Disco cheio | `df -h /`; anexos antigos e backups ocupam espaço |

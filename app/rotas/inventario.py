@@ -8,7 +8,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from .. import exportacao, inventario, preventivas
 from ..banco import db
 from ..modelos import SETORES, SITUACOES, TIPOS_COMPUTADOR, TIPOS_EQUIPAMENTO
-from ..seguranca import admin_obrigatorio, inventario_obrigatorio
+from ..seguranca import admin_obrigatorio, tela_obrigatoria
 from ..servicos import ErroValidacao
 
 bp = Blueprint("inventario", __name__, url_prefix="/inventario")
@@ -45,7 +45,7 @@ def _contexto_form(**extra):
 
 
 @bp.route("/")
-@inventario_obrigatorio
+@tela_obrigatoria("inventario")
 def lista():
     f = _filtros()
     itens, total = inventario.listar(db(), f)
@@ -57,7 +57,7 @@ def lista():
 
 
 @bp.route("/exportar")
-@inventario_obrigatorio
+@tela_obrigatoria("inventario")
 def exportar():
     itens = inventario.todos(db(), _filtros())
     return send_file(exportacao.gerar_excel_inventario(itens), as_attachment=True,
@@ -66,7 +66,7 @@ def exportar():
 
 
 @bp.route("/novo", methods=["GET", "POST"])
-@inventario_obrigatorio
+@tela_obrigatoria("inventario")
 def novo():
     if request.method == "POST":
         try:
@@ -87,7 +87,7 @@ def novo():
 
 
 @bp.route("/<int:equipamento_id>", methods=["GET", "POST"])
-@inventario_obrigatorio
+@tela_obrigatoria("inventario")
 def equipamento(equipamento_id: int):
     eq = inventario.obter(db(), equipamento_id)
     if eq is None:

@@ -9,14 +9,14 @@ from .. import exportacao, inventario, notificacoes, preventivas, tarefas
 from ..anexos import TIPOS_EXIBIVEIS, AnexoInvalido, ler_anexos
 from ..banco import db
 from ..modelos import RESULTADOS_ITEM, SETORES, TIPOS_EQUIPAMENTO
-from ..seguranca import admin_obrigatorio, preventiva_obrigatorio
+from ..seguranca import admin_obrigatorio, tela_obrigatoria
 from ..servicos import ErroValidacao
 
 bp = Blueprint("preventivas", __name__, url_prefix="/preventivas")
 
 
 @bp.route("/")
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def lista():
     a = request.args
     f = preventivas.Filtros(
@@ -49,7 +49,7 @@ def _equipamento(equipamento_id: int):
 
 
 @bp.route("/equipamento/<int:equipamento_id>", methods=["GET", "POST"])
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def registrar(equipamento_id: int):
     eq = _equipamento(equipamento_id)
     plano = preventivas.planos(db()).get(eq.tipo)
@@ -83,7 +83,7 @@ def registrar(equipamento_id: int):
 
 
 @bp.route("/<int:preventiva_id>/anexo")
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def anexo(preventiva_id: int):
     p = preventivas.obter(db(), preventiva_id)
     if p is None or not p.anexo_arquivo:
@@ -116,7 +116,7 @@ def planos():
 
 
 @bp.route("/relatorio")
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def relatorio():
     try:
         ini = date.fromisoformat(request.args.get("de", ""))

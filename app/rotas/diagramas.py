@@ -6,7 +6,7 @@ from .. import anexos as arquivos_disco
 from .. import diagramas
 from ..anexos import AnexoInvalido, ler_anexos
 from ..banco import db
-from ..seguranca import admin_obrigatorio, preventiva_obrigatorio
+from ..seguranca import admin_obrigatorio, tela_obrigatoria
 from ..servicos import ErroValidacao
 
 bp = Blueprint("diagramas", __name__, url_prefix="/diagramas")
@@ -47,13 +47,13 @@ def _formulario(d):
 
 
 @bp.route("/")
-@preventiva_obrigatorio
+@tela_obrigatoria("diagramas")
 def lista():
     return render_template("diagramas/lista.html", itens=diagramas.listar(db()))
 
 
 @bp.route("/<int:diagrama_id>")
-@preventiva_obrigatorio
+@tela_obrigatoria("diagramas")
 def ver(diagrama_id: int):
     d = _obter(diagrama_id)
     return render_template("diagramas/ver.html", d=d, embutido=diagramas.editavel_embutido(d.nome))
@@ -81,7 +81,7 @@ def apagar(diagrama_id: int):
 
 
 @bp.route("/<int:diagrama_id>/imagem")
-@preventiva_obrigatorio
+@tela_obrigatoria("diagramas")
 def imagem(diagrama_id: int):
     d = _obter(diagrama_id)
     ext = arquivos_disco.extensao(d.nome)
@@ -98,7 +98,7 @@ def imagem(diagrama_id: int):
 
 
 @bp.route("/<int:diagrama_id>/editavel")
-@preventiva_obrigatorio
+@tela_obrigatoria("diagramas")
 def editavel(diagrama_id: int):
     d = _obter(diagrama_id)
     if not d.editavel_arquivo:

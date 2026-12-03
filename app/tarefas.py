@@ -111,7 +111,7 @@ def obter(s: Session, tarefa_id: int) -> Tarefa | None:
 def equipe_ti(s: Session) -> list[Usuario]:
     """Administradores e quem atende a T.I (quem pode ser responsável por tarefas)."""
     ativos = s.scalars(select(Usuario).where(Usuario.ativo).order_by(func.lower(Usuario.nome))).unique()
-    return [u for u in ativos if u.faz_preventiva]
+    return [u for u in ativos if u.atende_ti]
 
 
 # ─── cadastro e conclusão ───────────────────────────────────────────────────
@@ -151,7 +151,7 @@ def salvar(s: Session, atual: Tarefa | None, dados: dict, autor: Usuario) -> Tar
     resp = str(dados.get("responsavel_id") or "")
     if resp:
         u = s.get(Usuario, int(resp)) if resp.isdigit() else None
-        if u is None or not u.faz_preventiva:
+        if u is None or not u.atende_ti:
             raise ErroValidacao("O responsável precisa ser administrador ou atender a T.I.")
         t.responsavel_id = u.id
     else:

@@ -373,3 +373,24 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+
+
+// Cadastro de usuário: com o perfil Administrador, todas as telas ficam marcadas e travadas
+(function () {
+  var caixa = document.querySelector("[data-telas-acesso]");
+  var papel = document.getElementById("papel");
+  if (!caixa || !papel) return;
+  var aviso = caixa.querySelector("[data-telas-admin]");
+  function aplicar() {
+    var admin = papel.value === "admin";
+    caixa.querySelectorAll("input[name=telas]").forEach(function (cb) {
+      cb.disabled = admin;
+      cb.checked = admin || cb.dataset.marcada === "1";
+    });
+    if (aviso) aviso.hidden = !admin;
+  }
+  caixa.addEventListener("change", function (e) {
+    if (e.target.name === "telas") e.target.dataset.marcada = e.target.checked ? "1" : "";
+  });
+  papel.addEventListener("change", aplicar);
+})();

@@ -57,37 +57,18 @@ def login_obrigatorio(view):
     return wrapper
 
 
-def inventario_obrigatorio(view):
-    """Só administradores."""
-    @wraps(view)
-    @login_obrigatorio
-    def wrapper(*args, **kwargs):
-        if not g.usuario.cuida_inventario:
-            abort(403)
-        return view(*args, **kwargs)
-    return wrapper
-
-
-def preventiva_obrigatorio(view):
-    """Administradores e quem atende a T.I (registro de preventivas)."""
-    @wraps(view)
-    @login_obrigatorio
-    def wrapper(*args, **kwargs):
-        if not g.usuario.faz_preventiva:
-            abort(403)
-        return view(*args, **kwargs)
-    return wrapper
-
-
-def supervisor_obrigatorio(view):
-    """Supervisores e administradores (Relatório e Documentos)."""
-    @wraps(view)
-    @login_obrigatorio
-    def wrapper(*args, **kwargs):
-        if not (g.usuario.is_admin or g.usuario.is_supervisor):
-            abort(403)
-        return view(*args, **kwargs)
-    return wrapper
+def tela_obrigatoria(tela: str):
+    """Tela liberada para a pessoa no cadastro (Usuários > Editar > Telas); o administrador vê todas.
+    Quem não tem a tela recebe 403 mesmo digitando o endereço."""
+    def decorador(view):
+        @wraps(view)
+        @login_obrigatorio
+        def wrapper(*args, **kwargs):
+            if not g.usuario.pode(tela):
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapper
+    return decorador
 
 
 def admin_obrigatorio(view):

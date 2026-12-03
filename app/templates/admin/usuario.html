@@ -66,12 +66,27 @@
           {% endif %}
         </div>
       </div>
-      <p class="dica">Usuário: Chamados e Indicadores. Supervisor: também Relatório, Documentos e os chamados do
-        setor. Administrador: tudo.</p>
+      <p class="dica">O perfil decide quais chamados a pessoa vê. Usuário: os que abriu. Supervisor: também os do
+        setor. Administrador: todos, e todas as telas.</p>
 
       <label class="opcao"><input type="checkbox" name="atende" value="1" {{ 'checked' if form.atende }}>
         Atende chamados do setor</label>
       <p class="dica">Aparece na lista de funcionários ao abrir um chamado para o setor e atende os chamados dele.</p>
+
+      {% set admin_conta = (form.papel or 'usuario') == 'admin' %}
+      <fieldset class="telas-acesso" data-telas-acesso>
+        <legend>Telas que pode acessar</legend>
+        <p class="dica">Todos veem <strong>Chamados</strong>, <strong>Indicadores</strong> e o <strong>Relatório</strong>
+          (cada um só com os chamados que enxerga). Marque as outras telas que esta pessoa usa.</p>
+        <p class="aviso aviso-info" data-telas-admin {{ 'hidden' if not admin_conta }}>Administrador vê todas as telas,
+          inclusive Usuários.</p>
+        {% for chave, nome in TELAS.items() %}
+        <label class="opcao"><input type="checkbox" name="telas" value="{{ chave }}"
+               {{ 'checked' if admin_conta or chave in telas }} {{ 'disabled' if admin_conta }}
+               data-marcada="{{ '1' if chave in telas }}">
+          <span><strong>{{ nome }}</strong> <span class="suave">· {{ TELAS_DESCRICAO[chave] }}</span></span></label>
+        {% endfor %}
+      </fieldset>
 
       <div class="acoes">
         <a class="botao" href="{{ url_for('admin.usuarios') }}">Cancelar</a>

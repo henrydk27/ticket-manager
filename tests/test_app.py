@@ -153,42 +153,111 @@ def test_tirar_atendimento_ou_desativar_libera_chamados(s, contas):
     assert chamado(s, "Tomada queimada na recepção").responsavel_id is None
 
 
-# tela: (usuário comum, supervisor, administrador)
-TELAS = {
-    "/chamados": (200, 200, 200),
-    "/indicadores": (200, 200, 200),
-    "/relatorio": (403, 200, 200),
-    "/documentos/": (403, 200, 200),
-    "/inventario/": (403, 403, 200),
-    "/usuarios": (403, 403, 200),
-}
+# Telas que dependem do cadastro (o resto é de todos, menos Usuários, que é do administrador)
+TELAS_LIBERAVEIS = {"documentos": "/documentos/", "preventivas": "/preventivas/", "diagramas": "/diagramas/",
+                    "inventario": "/inventario/"}
+TELAS_DE_TODOS = ("/chamados", "/indicadores", "/relatorio")
 
 
-def test_telas_por_nivel_de_acesso(client, s, contas):
-    """As telas dependem só do nível; "Atende chamados" não muda nada aqui."""
-    marta = usuario(s, "marta")                       # atende a Manutenção, nível usuário
-    for login, senha, nivel in (("ana", "ana12345", 0), ("marta", "marta123", 0)):
+def test_telas_de_todos_e_liberadas_no_cadastro(client, s, contas):
+    """Chamados, Indicadores e Relatório são de todos; as outras dependem do que foi marcado no cadastro,
+    não do perfil nem de "Atende chamados"."""
+    for login, senha in (("ana", "ana12345"), ("marta", "marta123")):
         entrar(client, login, senha)
-        for url, esperado in TELAS.items():
-            assert client.get(url).status_code == esperado[nivel], (login, url)
+        for url in TELAS_DE_TODOS:
+            assert client.get(url).status_code == 200, (login, url)
+        for url in (*TELAS_LIBERAVEIS.values(), "/usuarios", "/tarefas/"):
+            assert client.get(url).status_code == 403, (login, url)       # bloqueado mesmo digitando
         menu = client.get("/chamados").get_data(as_text=True)
         assert ">Indicadores<" in menu and ">Relatório<" not in menu and ">Documentos<" not in menu
-        assert ">Relatório</a>" not in client.get("/indicadores").get_data(as_text=True)
+        ind = client.get("/indicadores").get_data(as_text=True)
+        assert ">Relatório</a>" in ind and "/relatorio?de=" in ind                  # botão nos indicadores
         sair(client)
 
-    servicos.atualizar_usuario(s, marta, "Manutenção", False, "supervisor")    # supervisor que não atende
+    # supervisor sem telas marcadas: perfil não libera tela
+    marta = usuario(s, "marta")
+    servicos.atualizar_usuario(s, marta, "Manutenção", False, "supervisor", [])
     entrar(client, "marta", "marta123")
-    for url, esperado in TELAS.items():
-        assert client.get(url).status_code == esperado[1], ("supervisor", url)
-    menu = client.get("/chamados").get_data(as_text=True)
-    assert ">Relatório<" not in menu and ">Documentos<" in menu and ">Inventário<" not in menu   # relatório saiu do menu
-    ind = client.get("/indicadores").get_data(as_text=True)
-    assert ">Relatório</a>" in ind and "/relatorio?de=" in ind                             # botão nos indicadores
+    assert client.get("/documentos/").status_code == 403
     sair(client)
 
+    # cada tela liberada sozinha
+    for tela, url in TELAS_LIBERAVEIS.items():
+        servicos.atualizar_usuario(s, usuario(s, "ana"), "Fiscal", False, "usuario", [tela])
+        entrar(client, "ana", "ana12345")
+        assert client.get(url).status_code == 200, tela
+        outras = [u for t2, u in TELAS_LIBERAVEIS.items() if t2 != tela]
+        assert all(client.get(u).status_code == 403 for u in outras), tela
+        menu = client.get("/chamados").get_data(as_text=True)
+        assert f">{TELAS_NOMES[tela]}<" in menu
+        sair(client)
+
     entrar(client, "admin", "admin123")
-    for url, esperado in TELAS.items():
-        assert client.get(url).status_code == esperado[2], ("admin", url)
+    for url in (*TELAS_DE_TODOS, *TELAS_LIBERAVEIS.values(), "/usuarios"):
+        assert client.get(url).status_code == 200, ("admin", url)
+
+
+def test_cadastro_marca_as_telas(client, s, contas):
+    entrar(client, "admin", "admin123")
+    ana = usuario(s, "ana")
+    ana_id = ana.id
+    html = client.get(f"/usuarios/{ana_id}/editar").get_data(as_text=True)
+    assert "Telas que pode acessar" in html and 'name="telas" value="inventario"' in html
+    dados = {"csrf": csrf(client, "/usuarios"), "nome": ana.nome, "login": "ana", "email": ana.email,
+             "setor": "Fiscal", "papel": "usuario", "telas": ["inventario", "documentos", "invalida"]}
+    client.post(f"/usuarios/{ana_id}/editar", data=dados)
+    assert usuario(s, "ana").telas == "documentos,inventario"
+    lista = client.get("/usuarios").get_data(as_text=True)
+    assert "Documentos, Inventário" in lista and "Todas" in lista               # coluna Telas
+    html = client.get(f"/usuarios/{ana_id}/editar").get_data(as_text=True)
+    import re
+    assert re.search(r'value="documentos"[^>]*checked', html) and not re.search(r'value="diagramas"[^>]*checked', html)
+
+    # virou administrador: vê tudo; a seleção fica guardada se voltar a ser usuário
+    client.post(f"/usuarios/{ana_id}/editar", data={**dados, "papel": "admin", "telas": []})
+    ana = usuario(s, "ana")
+    assert ana.is_admin and ana.telas == "documentos,inventario" and ana.pode("preventivas")
+
+    # conta nova começa só com as telas de todos, a não ser que marque
+    client.post("/usuarios/novo", data={"csrf": csrf(client, "/usuarios"), "nome": "Paulo Novo", "login": "paulo",
+                                        "email": "", "setor": "Vendas", "papel": "usuario"})
+    assert usuario(s, "paulo").telas == "" and usuario(s, "paulo").telas_liberadas == []
+    client.post("/usuarios/novo", data={"csrf": csrf(client, "/usuarios"), "nome": "Paula Nova", "login": "paula",
+                                        "email": "", "setor": "Vendas", "papel": "usuario", "telas": ["diagramas"]})
+    assert usuario(s, "paula").telas_liberadas == ["diagramas"]
+
+
+def test_tarefas_e_classificacao_seguem_a_equipe_da_ti(s, contas):
+    """Liberar Preventivas a alguém de fora da T.I não o põe na equipe das Tarefas nem deixa reclassificar."""
+    from app import tarefas
+    servicos.atualizar_usuario(s, usuario(s, "ana"), "Fiscal", False, "usuario", ["preventivas"])
+    ana = usuario(s, "ana")
+    assert ana.ve_preventivas and not ana.classifica_chamados
+    equipe = {u.login for u in tarefas.equipe_ti(s)}
+    assert equipe == {"admin", "carlos"}
+    # e quem atende a T.I sem a tela continua na equipe, mas sem o menu
+    servicos.atualizar_usuario(s, usuario(s, "carlos"), "T.I", True, "usuario", [])
+    carlos = usuario(s, "carlos")
+    assert carlos.classifica_chamados and not carlos.ve_preventivas
+    assert "carlos" in {u.login for u in tarefas.equipe_ti(s)}
+
+
+def test_relatorio_de_usuario_comum_so_traz_os_dele(client, s, contas):
+    entrar(client, "ana", "ana12345")
+    html = client.get("/relatorio").get_data(as_text=True)
+    assert "Somente os chamados que você abriu" in html
+    from datetime import date, timedelta
+    r = client.get(f"/relatorio/excel?de={(date.today() - timedelta(days=60)).isoformat()}&ate={date.today().isoformat()}")
+    assert r.status_code == 200
+    from io import BytesIO
+    from openpyxl import load_workbook
+    ws = load_workbook(BytesIO(r.data)).active
+    textos = " ".join(str(c.value) for row in ws.iter_rows() for c in row if c.value)
+    assert "Impressora do fiscal" in textos and "Sem acesso à pasta da rede" not in textos   # o do Bruno não
+
+
+TELAS_NOMES = {"documentos": "Documentos", "preventivas": "Preventivas", "diagramas": "Diagramas",
+               "inventario": "Inventário"}
 
 
 def test_supervisor_ve_os_chamados_do_setor_sem_atender(client, s, contas):

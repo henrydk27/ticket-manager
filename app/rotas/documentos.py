@@ -8,7 +8,7 @@ from .. import documentos
 from ..anexos import TIPOS_EXIBIVEIS, AnexoInvalido, ler_anexos
 from ..banco import db
 from ..modelos import CATEGORIAS_DOCUMENTO
-from ..seguranca import admin_obrigatorio, supervisor_obrigatorio
+from ..seguranca import admin_obrigatorio, tela_obrigatoria
 from ..servicos import ErroValidacao
 
 bp = Blueprint("documentos", __name__, url_prefix="/documentos")
@@ -43,7 +43,7 @@ def _formulario(doc):
 
 
 @bp.route("/")
-@supervisor_obrigatorio
+@tela_obrigatoria("documentos")
 def lista():
     texto = request.args.get("q", "").strip()[:100]
     categoria = request.args.get("categoria", "")
@@ -75,7 +75,7 @@ def apagar(documento_id: int):
 
 
 @bp.route("/<int:documento_id>/arquivo")
-@supervisor_obrigatorio
+@tela_obrigatoria("documentos")
 def arquivo(documento_id: int):
     doc = _obter(documento_id)
     ext = arquivos_disco.extensao(doc.nome)

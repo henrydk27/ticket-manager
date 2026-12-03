@@ -6,7 +6,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from .. import tarefas
 from ..banco import db
-from ..seguranca import admin_obrigatorio, preventiva_obrigatorio
+from ..seguranca import admin_obrigatorio, tela_obrigatoria
 from ..servicos import ErroValidacao
 
 bp = Blueprint("tarefas", __name__, url_prefix="/tarefas")
@@ -25,7 +25,7 @@ def _contexto(**extra):
 
 
 @bp.route("/")
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def lista():
     estado = request.args.get("estado", "")
     estado = estado if estado in tarefas.ESTADOS else ""
@@ -59,19 +59,19 @@ def _formulario(t):
 
 
 @bp.route("/nova", methods=["GET", "POST"])
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def nova():
     return _formulario(None)
 
 
 @bp.route("/<int:tarefa_id>", methods=["GET", "POST"])
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def editar(tarefa_id: int):
     return _formulario(_obter(tarefa_id))
 
 
 @bp.route("/<int:tarefa_id>/concluir", methods=["POST"])
-@preventiva_obrigatorio
+@tela_obrigatoria("preventivas")
 def concluir(tarefa_id: int):
     t = _obter(tarefa_id)
     try:

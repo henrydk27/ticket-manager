@@ -29,8 +29,10 @@
       {% if usuario.cuida_inventario %}
       <a href="{{ url_for('inventario.lista') }}" class="{{ 'ativo' if ep.startswith('inventario.') }}">Inventário</a>
       {% endif %}
-      {% if usuario.faz_preventiva %}
+      {% if usuario.ve_preventivas %}
       <a href="{{ url_for('preventivas.lista') }}" class="{{ 'ativo' if ep.startswith(('preventivas.', 'tarefas.')) }}">Preventivas</a>
+      {% endif %}
+      {% if usuario.ve_diagramas %}
       <a href="{{ url_for('diagramas.lista') }}" class="{{ 'ativo' if ep.startswith('diagramas.') }}">Diagramas</a>
       {% endif %}
       {% if usuario.is_admin %}

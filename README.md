@@ -15,19 +15,24 @@ Apresentação com prints de todas as telas: [docs/APRESENTACAO.md](docs/APRESEN
 - **Todos que atendem o setor veem os chamados dele** e podem assumir (se o colega faltar,
   por exemplo) ou **encaminhar** para outra pessoa ou outro setor.
 
-Níveis de acesso (perfil): **Usuário**, **Supervisor** e **Administrador**.
+**Telas.** Todos veem **Chamados**, **Indicadores** e **Relatório**. As outras são liberadas conta a
+conta em **Usuários** → **Editar** → **Telas que pode acessar**: **Documentos**, **Preventivas** (com as
+Tarefas da T.I), **Diagramas** e **Inventário**. Conta nova começa só com as de todos. O
+**Administrador** vê todas, inclusive **Usuários**, que é só dele. Quem não tem a tela não a vê no menu
+e recebe "acesso negado" se digitar o endereço.
 
-| | Chamados | Indicadores | Relatório | Documentos | Inventário e Usuários |
-|---|---|---|---|---|---|
-| **Usuário** | os que abriu (+ os do setor, se atende) | sim | — | — | — |
-| **Supervisor** | os do seu setor + os que abriu | sim | do seu setor | consulta | — |
-| **Administrador** | todos | todos os setores (com filtro) | todos os setores | consulta e publica | sim |
+**Perfil.** Decide **quais chamados** a pessoa enxerga (nas três telas de todos):
 
-As **telas** dependem só do nível de acesso. **Atende chamados** é independente: define quem
-aparece na lista de funcionários ao abrir um chamado e quem atende (assume, muda status,
-encaminha) os chamados do próprio setor. O supervisor vê os chamados do setor mesmo sem atender.
-Em **Indicadores**, quem atende e o supervisor veem o setor; o usuário que não atende vê os chamados
-que abriu.
+| | Chamados | Indicadores e Relatório |
+|---|---|---|
+| **Usuário** | os que abriu (+ os do setor, se atende) | do setor, se atende; senão, os que abriu |
+| **Supervisor** | os do seu setor + os que abriu | do seu setor |
+| **Administrador** | todos | todos os setores (com filtro) |
+
+**Atende chamados** é independente: define quem aparece na lista de funcionários ao abrir um chamado
+e quem atende (assume, muda status, encaminha) os chamados do próprio setor. O supervisor vê os
+chamados do setor mesmo sem atender. Quem atende a T.I também reclassifica chamados e entra na
+equipe das Tarefas da T.I, com ou sem a tela Preventivas.
 
 Quem **atende chamados** do setor (qualquer nível) assume, muda status (Aberto, Em andamento,
 Aguardando usuário, Fechado), reabre e encaminha para outra pessoa ou outro setor. Em "Aguardando
@@ -79,13 +84,13 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
   médio conta **só o expediente** (segunda a sexta, das 7h às 18h; ajuste em
   `EXPEDIENTE_INICIO`, `EXPEDIENTE_FIM` e `DIAS_EXPEDIENTE` em `app/servicos.py`).
   **Relatório** do período em Excel ou PDF (botão **Relatório** nos Indicadores, já com o mês e o
-  setor escolhidos; supervisor e admin); o PDF começa com o resumo e os mesmos gráficos, incluindo 1º
+  setor escolhidos; cada um com os chamados que enxerga); o PDF começa com o resumo e os mesmos gráficos, incluindo 1º
   atendimento, tempo por prioridade e setores que mais abrem
   (`app/graficos_pdf.py`).
 
 ## Inventário de TI
 
-Só para administradores: equipamentos cadastrados com o **nº de
+Para quem tem a tela **Inventário** liberada (apagar é só do administrador): equipamentos cadastrados com o **nº de
 patrimônio que já têm** (editável e único), tipo, marca/modelo, série, configuração do
 computador (com a **licença do Windows**) e rede (hostname, IP, MAC; os ":" do MAC e os "-" da
 licença entram sozinhos ao digitar). Cada equipamento fica com um **usuário** e/ou um
@@ -95,7 +100,7 @@ número (2, 99, 100...).
 
 ## Revisão preventiva
 
-Menu **Preventivas** (administradores e quem atende a T.I):
+Menu **Preventivas** (tela liberada no cadastro do usuário):
 
 - **Plano por tipo**: de quantos em quantos meses (ex.: computadores a cada 6, impressoras a cada
   3, nobreaks a cada 12) e o **checklist** de cada tipo, editáveis em **Planos e checklists**.
@@ -118,7 +123,7 @@ enquanto estiver atrasada (`python manage.py avisos-diarios`). Concluir registra
 uma observação, e calcula a próxima data. As atrasadas também vão no e-mail semanal do CPD.
 ## Diagramas
 
-Menu **Diagramas** (administradores e quem atende a T.I): mapa da rede, câmeras e outros desenhos
+Menu **Diagramas** (tela liberada no cadastro do usuário): mapa da rede, câmeras e outros desenhos
 da infraestrutura, com zoom e arrastar. O administrador envia a imagem exportada do draw.io (SVG ou
 PNG) e o arquivo editável (`.drawio`), ou um `.drawio.svg`, que é as duas coisas. Os arquivos ficam
 no servidor (pasta dos anexos, entram no backup) e **nunca no repositório**: o `.gitignore` bloqueia
@@ -126,8 +131,8 @@ no servidor (pasta dos anexos, entram no backup) e **nunca no repositório**: o 
 
 ## Documentos
 
-Termos, regras, procedimentos, formulários e contratos internos da empresa. Supervisores e
-administradores consultam, abrem (PDF e imagens no navegador) e baixam; só administradores
+Termos, regras, procedimentos, formulários e contratos internos da empresa. Quem tem a tela
+**Documentos** liberada consulta, abrem (PDF e imagens no navegador) e baixam; só administradores
 cadastram, trocam o arquivo e apagam. Contratos podem ter **data de vencimento**: a lista avisa quando faltam 30 dias e quando venceu. Cada documento tem título, categoria, descrição opcional e um arquivo
 (PDF, Word, Excel, PowerPoint, texto ou imagem), guardado na mesma pasta dos anexos.
 
