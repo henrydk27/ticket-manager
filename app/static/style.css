@@ -430,8 +430,10 @@ a.usuario-nome { color: var(--texto); }
 .formulario-equipamento, .formulario-largo { max-width: none; }
 .grade-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 16px; }
 .grade-campos label { margin-top: 10px; }
-.grade-campos .campo-largo { grid-column: span 2; }   /* ex.: licença do Windows, 29 caracteres */
-@media (max-width: 520px) { .grade-campos .campo-largo { grid-column: auto; } }
+/* Licença do Windows: linha própria e espaço para 34 caracteres (fonte de largura fixa) */
+.grade-campos .campo-largo { grid-column: 1 / -1; }
+.formulario input#licenca_windows { font-family: ui-monospace, Consolas, "Courier New", monospace;
+  width: calc(34ch + 26px); max-width: 100%; letter-spacing: .02em; }
 .espaco-secao { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--borda); }
 .historico-equipamento { list-style: none; padding: 0; margin: 0; font-size: .9rem; }
 .historico-equipamento li { padding: 8px 0 8px 12px; border-left: 3px solid var(--borda); }
