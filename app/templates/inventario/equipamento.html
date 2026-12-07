@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}{{ ('Equipamento ' ~ eq.patrimonio) if eq else 'Novo equipamento' }}{% endblock %}
 
-{% macro campo(nome, rotulo, max=100, dica='', tipo='text', mascara='') %}
-  <div>
+{% macro campo(nome, rotulo, max=100, dica='', tipo='text', mascara='', classe='') %}
+  <div{% if classe %} class="{{ classe }}"{% endif %}>
     <label for="{{ nome }}">{{ rotulo }}</label>
     <input id="{{ nome }}" name="{{ nome }}" type="{{ tipo }}" maxlength="{{ max }}" value="{{ dados.get(nome) or '' }}"
            {% if dica %}placeholder="{{ dica }}"{% endif %}
@@ -110,7 +110,7 @@
           {{ campo('memoria', 'Memória', 50, 'Ex.: 16 GB') }}
           {{ campo('armazenamento', 'Armazenamento', 100, 'Ex.: SSD 512 GB') }}
           {{ campo('sistema_operacional', 'Sistema operacional', 100, 'Ex.: Windows 11 Pro') }}
-          {{ campo('licenca_windows', 'Licença do Windows', 29, 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', mascara='licenca') }}
+          {{ campo('licenca_windows', 'Licença do Windows', 29, 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', mascara='licenca', classe='campo-largo') }}
         </div>
         <p class="dica">Licença: a chave de 25 caracteres (os traços entram sozinhos). Em branco se for licença digital.</p>
       </div>
