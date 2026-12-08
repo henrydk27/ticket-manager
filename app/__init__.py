@@ -89,9 +89,9 @@ def create_app(cfg: Config | None = None) -> Flask:
     app.register_error_handler(500, lambda e: _erro(500, "Erro interno",
                                                     "Algo deu errado. Se continuar, avise o suporte."))
 
-    from .rotas import (admin, auth, chamados, conta, diagramas, documentos, inventario, pesquisas, preventivas,
-                        tarefas)
-    for modulo in (auth, conta, chamados, admin, inventario, preventivas, tarefas, diagramas, documentos,
+    from .rotas import (admin, auth, chamados, conta, diagramas, documentos, inventario, itil, pesquisas,
+                        preventivas, tarefas)
+    for modulo in (auth, conta, chamados, admin, inventario, preventivas, tarefas, itil, diagramas, documentos,
                    pesquisas):
         app.register_blueprint(modulo.bp)
 

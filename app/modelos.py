@@ -23,7 +23,7 @@ TELAS = {"documentos": "Documentos", "preventivas": "Preventivas", "diagramas": 
          "inventario": "Inventário"}
 TELAS_DESCRICAO = {
     "documentos": "Consulta os documentos da empresa (cadastrar e editar é do administrador).",
-    "preventivas": "Registra preventivas e acompanha as Tarefas da T.I.",
+    "preventivas": "Registra preventivas, acompanha as Tarefas da T.I e consulta os guias ITIL.",
     "diagramas": "Consulta os diagramas de rede e infraestrutura.",
     "inventario": "Consulta e cadastra equipamentos do inventário.",
 }
@@ -116,6 +116,10 @@ PLANOS_PADRAO = {
 # Documentos internos (termos, regras...)
 CATEGORIA_CONTRATOS = "Contratos"
 CATEGORIAS_DOCUMENTO = ["Termos", CATEGORIA_CONTRATOS, "Regras e políticas", "Procedimentos", "Formulários", "Outros"]
+# Guias ITIL e governança (Preventivas → ITIL)
+CATEGORIAS_ITIL = ["Central de serviço", "Incidentes", "Problemas", "Requisições", "Mudanças",
+                   "Nível de serviço", "Ativos e configuração", "Conhecimento", "Melhoria contínua",
+                   "Segurança da informação", "Governança", "Outros"]
 AVISO_VENCIMENTO_DIAS = 30              # contrato "vence em breve" nos últimos 30 dias
 LEMBRAR_VENCIDO_DIAS = 60               # o e-mail semanal lembra de contrato vencido por até 60 dias
 
@@ -465,6 +469,27 @@ class Documento(Base):
         if dias is None:
             return None
         return "vencido" if dias < 0 else ("vence" if dias <= AVISO_VENCIMENTO_DIAS else "vigente")
+
+
+class GuiaItil(Base):
+    """Guia ou método de ITIL/governança: texto formatado e, opcional, um arquivo (fica em anexos_pasta)."""
+    __tablename__ = "guias_itil"
+    __table_args__ = (Index("ix_guias_itil_categoria", "categoria"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    titulo: Mapped[str] = mapped_column(String(150))
+    categoria: Mapped[str] = mapped_column(String(40))
+    resumo: Mapped[str | None] = mapped_column(String(300))
+    conteudo: Mapped[str | None] = mapped_column(Text)
+    nome: Mapped[str | None] = mapped_column(String(255))       # nome original do arquivo
+    tipo: Mapped[str | None] = mapped_column(String(100))
+    tamanho: Mapped[int | None] = mapped_column(Integer)
+    arquivo: Mapped[str | None] = mapped_column(String(100), unique=True)  # nome em disco (aleatório)
+    autor_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    criado_em: Mapped[datetime] = mapped_column(DateTime, default=agora)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime, default=agora, onupdate=agora)
+
+    autor: Mapped[Usuario | None] = relationship(lazy="joined")
 
 
 class Diagrama(Base):

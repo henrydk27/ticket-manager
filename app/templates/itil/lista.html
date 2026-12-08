@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}ITIL{% endblock %}
+
+{% block conteudo %}
+<p class="migalha"><a href="{{ url_for('preventivas.lista') }}">‹ Preventivas</a></p>
+<div class="cabecalho">
+  <div>
+    <h1>ITIL e governança</h1>
+    <p class="suave">Guias, métodos e boas práticas da T.I.</p>
+  </div>
+  {% if usuario.is_admin %}
+  <div class="acoes-cabecalho">
+    <a class="botao botao-primario" href="{{ url_for('itil.novo', categoria=categoria or None) }}">+ Novo guia</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="resumo-situacoes">
+  <a class="resumo-situacao{{ ' ativa' if not categoria }}" href="{{ url_for('itil.lista', q=texto or None) }}">
+    <span class="resumo-numero">{{ contagem.values()|sum }}</span> Todos
+  </a>
+  {% for c in CATEGORIAS if contagem.get(c) or categoria == c %}
+  <a class="resumo-situacao{{ ' ativa' if categoria == c }}" href="{{ url_for('itil.lista', categoria=c, q=texto or None) }}">
+    <span class="resumo-numero">{{ contagem.get(c, 0) }}</span> {{ c }}
+  </a>
+  {% endfor %}
+</div>
+
+<form class="filtros" method="get" action="{{ url_for('itil.lista') }}">
+  <input type="search" name="q" value="{{ texto }}" class="filtro-busca" aria-label="Buscar"
+         placeholder="Buscar no título, resumo, texto ou nome do arquivo">
+  {% if categoria %}<input type="hidden" name="categoria" value="{{ categoria }}">{% endif %}
+  <button class="botao botao-primario" type="submit">Buscar</button>
+  {% if texto or categoria %}<a class="botao" href="{{ url_for('itil.lista') }}">Limpar</a>{% endif %}
+</form>
+
+{% if itens %}
+<div class="guias-grade">
+  {% for d in itens %}
+  <a class="cartao guia-cartao" href="{{ url_for('itil.guia', guia_id=d.id) }}">
+    <span class="guia-categoria">{{ d.categoria }}</span>
+    <strong class="guia-titulo">{{ d.titulo }}</strong>
+    {% if d.resumo %}<span class="guia-resumo">{{ d.resumo }}</span>{% endif %}
+    <span class="guia-rodape suave">{% if d.conteudo %}Texto{% endif %}{% if d.conteudo and d.arquivo %} · {% endif %}{% if d.arquivo %}📎 {{ d.nome }}{% endif %}
+      · atualizado em {{ d.atualizado_em|data }}</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="vazio">
+  {% if texto or categoria %}
+  <h2>Nenhum guia encontrado</h2>
+  <p><a class="botao" href="{{ url_for('itil.lista') }}">Ver todos</a></p>
+  {% else %}
+  <h2>Nenhum guia cadastrado ainda</h2>
+  {% if usuario.is_admin %}
+  <p class="suave">Cadastre os guias e métodos de ITIL e governança: escreva o texto aqui e, se quiser, anexe o PDF ou a apresentação.</p>
+  <p><a class="botao botao-primario" href="{{ url_for('itil.novo') }}">Cadastrar guia</a></p>
+  {% else %}
+  <p class="suave">Quando a T.I publicar os guias de ITIL e governança, eles aparecem aqui.</p>
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

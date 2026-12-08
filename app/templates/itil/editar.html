@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}{{ guia.titulo if guia else 'Novo guia' }}{% endblock %}
+
+{% block conteudo %}
+<p class="migalha"><a href="{{ url_for('itil.guia', guia_id=guia.id) if guia else url_for('itil.lista') }}">‹ {{ guia.titulo if guia else 'ITIL' }}</a></p>
+<div class="cabecalho">
+  <div>
+    {% if guia %}<p class="suave numero">Atualizado em {{ guia.atualizado_em|data_hora }}{% if guia.autor %} por {{ guia.autor.nome }}{% endif %}</p>{% endif %}
+    <h1>{{ 'Editar guia' if guia else 'Novo guia' }}</h1>
+  </div>
+</div>
+
+<div class="detalhe-grade">
+  <section class="detalhe-principal">
+    <form class="cartao formulario" method="post" enctype="multipart/form-data" data-avisar-alteracoes
+          action="{{ url_for('itil.editar', guia_id=guia.id) if guia else url_for('itil.novo') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="grade-campos">
+        <div>
+          <label for="titulo">Título</label>
+          <input id="titulo" name="titulo" maxlength="150" required value="{{ dados.get('titulo') or '' }}"
+                 placeholder="Ex.: Gerenciamento de incidentes" {{ 'autofocus' if not guia }}>
+        </div>
+        <div>
+          <label for="categoria">Categoria</label>
+          <select id="categoria" name="categoria" required>
+            <option value="">Selecione</option>
+            {% for c in CATEGORIAS %}<option {{ 'selected' if dados.get('categoria') == c }}>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <label for="resumo">Resumo <span class="suave">(opcional, aparece na lista)</span></label>
+      <input id="resumo" name="resumo" maxlength="300" value="{{ dados.get('resumo') or '' }}"
+             placeholder="Ex.: Como registrar, classificar e resolver incidentes, do registro ao encerramento">
+
+      <label for="conteudo">Conteúdo</label>
+      <textarea id="conteudo" name="conteudo" rows="22" class="guia-editor" spellcheck="true"
+                placeholder="# Objetivo&#10;Restaurar o serviço o mais rápido possível...&#10;&#10;## Passo a passo&#10;1. Registrar o chamado&#10;2. Classificar impacto e urgência&#10;&#10;- **Dica:** ...">{{ dados.get('conteudo') or '' }}</textarea>
+      <details class="guia-ajuda">
+        <summary>Como formatar o texto</summary>
+        <ul>
+          <li><code># Título</code>, <code>## Subtítulo</code>, <code>### Seção</code> no começo da linha</li>
+          <li><code>- item</code> para lista e <code>1. passo</code> para lista numerada</li>
+          <li><code>**texto**</code> para <strong>negrito</strong></li>
+          <li><code>&gt; texto</code> para um quadro de destaque (dica, atenção)</li>
+          <li>Links começando com <code>https://</code> viram clicáveis; linha em branco separa parágrafos</li>
+        </ul>
+      </details>
+
+      <label for="arquivo">{{ 'Trocar o arquivo' if guia and guia.arquivo else 'Arquivo' }}
+        <span class="suave">(opcional; PDF, Word, Excel, PowerPoint, texto ou imagem)</span></label>
+      {% if guia and guia.arquivo %}
+      <p class="suave">Arquivo atual: <a href="{{ url_for('itil.arquivo', guia_id=guia.id) }}" target="_blank" rel="noopener">{{ guia.nome }}</a> · {{ guia.tamanho|tamanho }}</p>
+      <label class="opcao"><input type="checkbox" name="remover_arquivo" value="1" {{ 'checked' if dados.get('remover_arquivo') == '1' }}> Remover o arquivo</label>
+      {% endif %}
+      <input id="arquivo" name="arquivo" type="file" accept="{{ extensoes }}" data-lista-arquivos>
+      <ul class="lista-arquivos" aria-live="polite"></ul>
+      <p class="dica">Escreva o texto, anexe um arquivo ou os dois.</p>
+
+      <div class="acoes">
+        <a class="botao" href="{{ url_for('itil.guia', guia_id=guia.id) if guia else url_for('itil.lista') }}">Cancelar</a>
+        <button class="botao botao-primario" type="submit">{{ 'Salvar alterações' if guia else 'Cadastrar' }}</button>
+      </div>
+    </form>
+  </section>
+
+  {% if guia %}
+  <aside>
+    <form method="post" action="{{ url_for('itil.apagar', guia_id=guia.id) }}"
+          data-confirmar="Apagar o guia “{{ guia.titulo }}”?{{ ' O arquivo também será apagado.' if guia.arquivo }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="botao botao-perigo botao-largo" type="submit">Apagar guia</button>
+    </form>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

@@ -952,6 +952,9 @@ def test_indicadores_do_painel(client, s, contas):
 
     entrar(client, "admin", "admin123")
     anterior = agora_.replace(day=1) - td(days=1)                    # mês completo: série com várias semanas
+    for c, dias in zip(cs[:2], (12, 5)):                             # garante movimento no mês, seja qual for o dia
+        c.aberto_em, c.fechado_em = anterior - td(days=dias), anterior - td(days=dias - 1)
+    s.commit()
     paginas = {aba: client.get(f"/indicadores?ano={anterior.year}&mes={anterior.month}&aba={aba}").get_data(as_text=True)
                for aba in ("geral", "demanda", "qualidade")}
     for aba, trecho in (("geral", "Abertos x encerrados por semana"), ("geral", "Em aberto por status"),

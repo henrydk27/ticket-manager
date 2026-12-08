@@ -206,6 +206,17 @@ quando há preventivas atrasadas ou vencendo nos próximos 15 dias, ou contratos
 30 dias ou vencidos há até 60, ou tarefas da T.I atrasadas. (Se o cron ainda usa `avisar-preventivas`, o nome antigo, continua
 funcionando e manda o mesmo e-mail.)
 
+## ITIL e governança
+
+Em **Preventivas** → botão **ITIL**, para quem tem a tela Preventivas (cadastrar, editar e apagar é do administrador).
+
+| Situação | O que fazer |
+|---|---|
+| Publicar um guia (admin) | **ITIL** → **+ Novo guia** → título, categoria, resumo (opcional), o texto e/ou um arquivo → **Cadastrar** |
+| Formatar o texto | `# Título`, `## Subtítulo`, `- item`, `1. passo`, `**negrito**`, `> destaque`; links `https://` ficam clicáveis (ajuda em **Como formatar o texto**, embaixo do campo) |
+| Trocar ou tirar o arquivo (admin) | Abra o guia → **Editar** → escolha outro arquivo, ou marque **Remover o arquivo** → **Salvar alterações** |
+| Achar um guia | Busque por palavra (procura também dentro do texto) ou clique na categoria |
+
 ## Diagramas
 
 Menu **Diagramas**, para quem tem a tela liberada no cadastro (enviar e editar é do administrador).

@@ -121,6 +121,14 @@ Em **Preventivas** → **Tarefas**: rotinas que se repetem (todo mês no dia X, 
 meses ou uma vez só), com responsável (ou toda a T.I) e aviso por e-mail no dia, alguns dias antes e
 enquanto estiver atrasada (`python manage.py avisos-diarios`). Concluir registra quem fez, quando e
 uma observação, e calcula a próxima data. As atrasadas também vão no e-mail semanal do CPD.
+## ITIL e governança
+
+Em **Preventivas** → **ITIL**: guias, métodos e boas práticas de ITIL e governança, por categoria
+(Incidentes, Problemas, Mudanças, Governança...), com busca no título e no texto. Cada guia tem um
+texto escrito no próprio sistema (títulos com `#`, listas, **negrito**, destaque com `>` e links) e, se
+quiser, um arquivo junto (PDF, Word, PowerPoint...). Quem tem a tela **Preventivas** consulta; só o
+administrador cadastra, edita e apaga (`app/itil.py`).
+
 ## Diagramas
 
 Menu **Diagramas** (tela liberada no cadastro do usuário): mapa da rede, câmeras e outros desenhos

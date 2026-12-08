@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}{{ guia.titulo }}{% endblock %}
+
+{% block conteudo %}
+<p class="migalha"><a href="{{ url_for('itil.lista') }}">‹ ITIL</a> · <a href="{{ url_for('itil.lista', categoria=guia.categoria) }}">{{ guia.categoria }}</a></p>
+<div class="cabecalho">
+  <div>
+    <p class="suave numero">Atualizado em {{ guia.atualizado_em|data_hora }}{% if guia.autor %} por {{ guia.autor.nome }}{% endif %}</p>
+    <h1>{{ guia.titulo }}</h1>
+    {% if guia.resumo %}<p class="suave">{{ guia.resumo }}</p>{% endif %}
+  </div>
+  {% if usuario.is_admin %}
+  <div class="acoes-cabecalho">
+    <a class="botao" href="{{ url_for('itil.editar', guia_id=guia.id) }}">Editar</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if guia.arquivo %}
+<div class="cartao guia-arquivo">
+  <span>📎 <a href="{{ url_for('itil.arquivo', guia_id=guia.id) }}" target="_blank" rel="noopener"><strong>{{ guia.nome }}</strong></a>
+    <span class="suave">· {{ guia.tamanho|tamanho }}</span></span>
+  <a class="botao botao-pequeno" href="{{ url_for('itil.arquivo', guia_id=guia.id) }}?baixar=1">Baixar</a>
+</div>
+{% endif %}
+
+{% if conteudo %}
+<article class="cartao guia-texto">{{ conteudo }}</article>
+{% endif %}
+{% endblock %}

@@ -746,3 +746,28 @@ a.usuario-nome { color: var(--texto); }
 .telas-acesso .opcao { align-items: flex-start; margin: 8px 0; }
 .telas-acesso .opcao input { margin-top: 3px; }
 .col-telas { font-size: .9em; }
+
+/* ─── ITIL: guias e métodos ────────────────────────────────────────────── */
+.guias-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.guia-cartao { display: flex; flex-direction: column; gap: 6px; color: var(--texto); text-decoration: none;
+  margin: 0; transition: border-color .15s; }
+.guia-cartao:hover { border-color: var(--primaria); text-decoration: none; }
+.guia-categoria { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--primaria); }
+.guia-titulo { font-size: 1.05rem; }
+.guia-resumo { color: var(--texto-2); font-size: .9rem; }
+.guia-rodape { font-size: .8rem; margin-top: auto; padding-top: 6px; overflow-wrap: anywhere; }
+.guia-arquivo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.guia-texto { max-width: 860px; line-height: 1.6; }
+.guia-texto h2 { font-size: 1.3rem; margin: 1.4em 0 .5em; }
+.guia-texto h3 { font-size: 1.1rem; margin: 1.3em 0 .4em; }
+.guia-texto h4 { font-size: 1rem; margin: 1.2em 0 .3em; }
+.guia-texto > :first-child { margin-top: 0; }
+.guia-texto ul, .guia-texto ol { padding-left: 1.4em; }
+.guia-texto li { margin: .25em 0; }
+.guia-texto a { overflow-wrap: anywhere; }
+.guia-destaque { margin: 1em 0; padding: 10px 14px; border-left: 4px solid var(--primaria);
+  background: var(--primaria-suave); border-radius: 0 6px 6px 0; }
+.guia-editor { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: .9rem; line-height: 1.5; }
+.guia-ajuda { margin: 6px 0 4px; font-size: .88rem; color: var(--texto-2); }
+.guia-ajuda summary { cursor: pointer; }
+.guia-ajuda code { background: var(--superficie-2); padding: 0 4px; border-radius: 4px; }
