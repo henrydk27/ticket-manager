@@ -771,3 +771,6 @@ a.usuario-nome { color: var(--texto); }
 .guia-ajuda { margin: 6px 0 4px; font-size: .88rem; color: var(--texto-2); }
 .guia-ajuda summary { cursor: pointer; }
 .guia-ajuda code { background: var(--superficie-2); padding: 0 4px; border-radius: 4px; }
+
+/* Inventário: computador já no domínio */
+.badge-dominio { background: var(--primaria-suave); color: var(--primaria); font-size: .72rem; margin-top: 3px; }

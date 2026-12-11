@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from .modelos import (SETORES, SITUACAO_DESCARTADO, SITUACAO_ESTOQUE, SITUACAO_USO, SITUACOES,
+from .modelos import (SETORES, SITUACAO_DESCARTADO, SITUACAO_ESTOQUE, SITUACAO_USO, SITUACOES, TIPOS_COMPUTADOR,
                       TIPOS_EQUIPAMENTO, Equipamento, MovimentoEquipamento, Usuario)
 from .servicos import ErroValidacao, _escapar_like
 
@@ -46,6 +46,7 @@ class Filtros:
     tipo: str = ""
     situacao: str = ""       # "" = todas menos Descartado, "todas", ou uma situação
     setor: str = ""          # "" = todos, "sem" = sem setor, ou um setor
+    dominio: str = ""        # "" = todos, "sim" = no domínio, "nao" = computadores fora do domínio
     ordenar: str = "patrimonio"
     direcao: str = "asc"
     pagina: int = 1
@@ -65,6 +66,10 @@ def _consulta(f: Filtros):
         cond.append(Equipamento.situacao != SITUACAO_DESCARTADO)
     elif f.situacao != "todas":
         cond.append(Equipamento.situacao == f.situacao)
+    if f.dominio == "sim":
+        cond.append(Equipamento.no_dominio.is_(True))
+    elif f.dominio == "nao":
+        cond.extend((Equipamento.tipo.in_(TIPOS_COMPUTADOR), Equipamento.no_dominio.is_(False)))
     if f.setor == "sem":
         cond.append(Equipamento.setor.is_(None))
     elif f.setor:
@@ -189,6 +194,8 @@ def _validar(s: Session, dados: dict, atual: Equipamento | None) -> dict:
                "setor": setor, "usuario": usuario, "ip": _ip(dados.get("ip")), "mac": _mac(dados.get("mac")),
                "licenca_windows": _licenca(dados.get("licenca_windows")),
                "preventiva_meses": _preventiva_meses(dados.get("preventiva_meses")),
+               # só computador entra no domínio
+               "no_dominio": dados["tipo"] in TIPOS_COMPUTADOR and str(dados.get("no_dominio") or "") in ("1", "True"),
                "observacoes": (dados.get("observacoes") or "").strip() or None}
     for campo, (rotulo, maximo) in CAMPOS_TEXTO.items():
         valores[campo] = _texto(dados, campo, rotulo, maximo)
@@ -220,6 +227,8 @@ def salvar(s: Session, atual: Equipamento | None, dados: dict, autor: Usuario) -
             partes.append(f"setor {v['setor']}")
         if v["usuario"]:
             partes.append(f"com {v['usuario'].nome}")
+        if v["no_dominio"]:
+            partes.append("no domínio")
         s.add(MovimentoEquipamento(equipamento=eq, autor_id=autor.id,
                                    descricao="Cadastrado: " + ", ".join(partes) + "."))
         s.commit()
@@ -233,6 +242,8 @@ def salvar(s: Session, atual: Equipamento | None, dados: dict, autor: Usuario) -
         mudancas.append(f"Usuário: {_nome(eq.usuario)} → {_nome(v['usuario'])}")
     if v["situacao"] != eq.situacao:
         mudancas.append(f"Situação: {eq.situacao} → {v['situacao']}")
+    if v["no_dominio"] != bool(eq.no_dominio):
+        mudancas.append("Entrou no domínio" if v["no_dominio"] else "Saiu do domínio")
     editados = [ROTULOS[c] for c in ROTULOS if v[c] != getattr(eq, c)]
 
     for campo, valor in v.items():

@@ -92,7 +92,7 @@ histórico. Tudo isso fica na tela **Editar** de cada conta.
 
 Para quem tem a tela **Inventário** liberada (apagar é só do administrador): equipamentos cadastrados com o **nº de
 patrimônio que já têm** (editável e único), tipo, marca/modelo, série, configuração do
-computador (com a **licença do Windows**) e rede (hostname, IP, MAC; os ":" do MAC e os "-" da
+computador (com a **licença do Windows** e se **já está no domínio**, com filtro "fora do domínio" na lista) e rede (hostname, IP, MAC; os ":" do MAC e os "-" da
 licença entram sozinhos ao digitar). Cada equipamento fica com um **usuário** e/ou um
 **setor**, e toda troca de usuário, setor ou situação vai para o **histórico**, com data e quem
 fez. A lista tem busca, filtros e **exportação para Excel**; o patrimônio é ordenado pelo

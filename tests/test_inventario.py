@@ -135,7 +135,8 @@ def test_exportar_excel_com_filtros(client, s, contas):
     linhas = list(ws.iter_rows(values_only=True))
     assert linhas[0][:3] == ("Patrimônio", "Tipo", "Marca")
     assert [l[0] for l in linhas[1:]] == ["000123"]
-    assert linhas[1][7] == "Ana Souza" and linhas[1][15] == "AA:BB:CC:DD:EE:FF"
+    assert linhas[1][7] == "Ana Souza" and linhas[1][16] == "AA:BB:CC:DD:EE:FF"
+    assert linhas[0][14] == "No domínio" and linhas[1][14] == "Não"
 
 
 def test_so_admin_apaga_equipamento(client, s, contas):
@@ -218,3 +219,30 @@ def test_tv_monitor_e_licenca_do_windows(client, s, contas):
     cab = [c.value for c in ws[1]]
     assert "Licença do Windows" in cab
     assert ws.cell(row=2, column=cab.index("Licença do Windows") + 1).value == "ABCDE-FGHIJ-KLMNO-PQRST-UVW12"
+
+
+def test_computador_no_dominio(client, s, contas):
+    entrar(client, "admin", "admin123")
+    cadastrar(client, no_dominio="1")
+    cadastrar(client, patrimonio="000124", hostname="FISCAL-02", ip="192.168.0.26", mac="")
+    cadastrar(client, patrimonio="000200", tipo="TV/Monitor", hostname="", ip="", mac="", no_dominio="1")
+    a, b, tv = eq(s, "000123"), eq(s, "000124"), eq(s, "000200")
+    assert a.no_dominio and not b.no_dominio and not tv.no_dominio         # TV não entra no domínio
+    assert "no domínio" in a.historico[0].descricao
+    assert "Já está no domínio" in client.get(f"/inventario/{a.id}").get_data(as_text=True)
+
+    # filtros e marca na lista
+    html = client.get("/inventario/?dominio=sim").get_data(as_text=True)
+    assert "000123" in html and "000124" not in html and "badge-dominio" in html
+    html = client.get("/inventario/?dominio=nao").get_data(as_text=True)
+    assert "000124" in html and "000123" not in html and "000200" not in html   # só computadores
+
+    # marcar e desmarcar entra no histórico
+    editar(client, b, no_dominio="1")
+    assert eq(s, "000124").no_dominio and eq(s, "000124").historico[0].descricao == "Entrou no domínio."
+    editar(client, eq(s, "000124"))                                          # caixa desmarcada
+    assert not eq(s, "000124").no_dominio and eq(s, "000124").historico[0].descricao == "Saiu do domínio."
+
+    ws = load_workbook(io.BytesIO(client.get("/inventario/exportar").data)).active
+    linhas = {l[0]: l for l in ws.iter_rows(values_only=True)}
+    assert linhas["000123"][14] == "Sim" and linhas["000124"][14] == "Não" and linhas["000200"][14] is None

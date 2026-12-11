@@ -146,7 +146,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const bloco = tipo.form.querySelector("[data-campos-computador]");
     const atualizar = () => {
       // Sem tipo escolhido ou com dados já preenchidos, mostra (não esconde informação existente)
-      const preenchido = bloco && Array.from(bloco.querySelectorAll("input")).some((i) => i.value);
+      const preenchido = bloco && Array.from(bloco.querySelectorAll("input"))
+        .some((i) => (i.type === "checkbox" ? i.checked : i.value));
       if (bloco) bloco.hidden = !(computadores.includes(tipo.value) || !tipo.value || preenchido);
     };
     tipo.addEventListener("change", atualizar);

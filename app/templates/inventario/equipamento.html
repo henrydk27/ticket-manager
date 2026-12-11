@@ -113,6 +113,9 @@
           {{ campo('licenca_windows', 'Licença do Windows', 29, 'XXXXX-XXXXX-XXXXX-XXXXX-XXXXX', mascara='licenca', classe='campo-largo') }}
         </div>
         <p class="dica">Licença: a chave de 25 caracteres (os traços entram sozinhos). Em branco se for licença digital.</p>
+        <label class="opcao"><input type="checkbox" name="no_dominio" value="1" {{ 'checked' if dados.get('no_dominio') in ('1', 'True') }}>
+          Já está no domínio</label>
+        <p class="dica">Marque quando o computador já foi ingressado no domínio da empresa.</p>
       </div>
 
       <h2 class="cartao-titulo espaco-secao">Rede</h2>

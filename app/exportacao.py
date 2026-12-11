@@ -13,7 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from . import formatos, sla
-from .modelos import perguntas_prioridade
+from .modelos import TIPOS_COMPUTADOR, perguntas_prioridade
 
 # (cabeçalho, valor, largura Excel em caracteres, largura PDF em mm; 0 = só no Excel)
 COLUNAS = [
@@ -130,6 +130,7 @@ COLUNAS_INVENTARIO = [
     ("Sistema operacional", lambda e: e.sistema_operacional, 20),
     ("Licença do Windows", lambda e: e.licenca_windows, 32),
     ("Hostname", lambda e: e.hostname, 16),
+    ("No domínio", lambda e: ("Sim" if e.no_dominio else "Não") if e.tipo in TIPOS_COMPUTADOR else None, 11),
     ("IP", lambda e: e.ip, 15),
     ("MAC", lambda e: e.mac, 18),
     ("Observações", lambda e: e.observacoes, 40),

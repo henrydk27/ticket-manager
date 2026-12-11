@@ -4,7 +4,7 @@ import json
 import re
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text
+from sqlalchemy import false as sa_false, Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, validates
 
 # ─── valores fixos ──────────────────────────────────────────────────────────
@@ -391,6 +391,7 @@ class Equipamento(Base):
     armazenamento: Mapped[str | None] = mapped_column(String(100))
     sistema_operacional: Mapped[str | None] = mapped_column(String(100))
     licenca_windows: Mapped[str | None] = mapped_column(String(29))  # XXXXX-XXXXX-XXXXX-XXXXX-XXXXX
+    no_dominio: Mapped[bool] = mapped_column(Boolean, default=False, server_default=sa_false())  # já ingressado no domínio
     # Preventiva: None = usa o plano do tipo; 0 = não faz; N = a cada N meses
     preventiva_meses: Mapped[int | None] = mapped_column(Integer)
     # rede

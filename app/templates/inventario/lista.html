@@ -45,6 +45,11 @@
     {% for s in SITUACOES %}<option {{ 'selected' if f.situacao == s }}>{{ s }}</option>{% endfor %}
     <option value="todas" {{ 'selected' if f.situacao == 'todas' }}>Todas as situações</option>
   </select>
+  <select name="dominio" aria-label="Domínio" data-enviar-ao-mudar>
+    <option value="">Domínio: todos</option>
+    <option value="sim" {{ 'selected' if f.dominio == 'sim' }}>No domínio</option>
+    <option value="nao" {{ 'selected' if f.dominio == 'nao' }}>Computadores fora do domínio</option>
+  </select>
   <input type="hidden" name="ordenar" value="{{ f.ordenar }}">
   <input type="hidden" name="direcao" value="{{ f.direcao }}">
   <button class="botao botao-primario" type="submit">Buscar</button>
@@ -77,7 +82,8 @@
       <td>{{ e.setor or '—' }}</td>
       <td>{{ e.usuario.nome if e.usuario else '—' }}</td>
       <td><span class="badge badge-sit-{{ {'Em uso': 'uso', 'Em estoque': 'estoque', 'Em manutenção': 'manutencao'}.get(e.situacao, 'descartado') }}">{{ e.situacao }}</span></td>
-      <td>{% if e.hostname or e.ip %}{{ e.hostname or '' }}<div class="subtitulo">{{ e.ip or '' }}</div>{% else %}<span class="suave">—</span>{% endif %}</td>
+      <td>{% if e.hostname or e.ip %}{{ e.hostname or '' }}<div class="subtitulo">{{ e.ip or '' }}</div>{% elif not e.no_dominio %}<span class="suave">—</span>{% endif %}
+        {% if e.no_dominio %}<span class="badge badge-dominio" title="Já está no domínio">domínio</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -15,7 +15,7 @@ bp = Blueprint("inventario", __name__, url_prefix="/inventario")
 
 CAMPOS_FORM = ["patrimonio", "tipo", "situacao", "setor", "usuario_id", "marca", "modelo", "numero_serie",
                "processador", "memoria", "armazenamento", "sistema_operacional", "licenca_windows", "hostname", "ip", "mac",
-               "preventiva_meses",
+               "preventiva_meses", "no_dominio",
                "observacoes"]
 
 
@@ -32,6 +32,7 @@ def _filtros() -> inventario.Filtros:
         tipo=a.get("tipo", "") if a.get("tipo") in TIPOS_EQUIPAMENTO else "",
         situacao=situacao if situacao in SITUACOES or situacao == "todas" else "",
         setor=setor if setor in SETORES or setor == "sem" else "",
+        dominio=a.get("dominio", "") if a.get("dominio") in ("sim", "nao") else "",
         ordenar=a.get("ordenar", "patrimonio"),
         direcao="desc" if a.get("direcao") == "desc" else "asc",
         pagina=pagina,
@@ -106,6 +107,7 @@ def equipamento(equipamento_id: int):
     if dados is None:
         dados = {c: getattr(eq, c) for c in CAMPOS_FORM if c != "usuario_id"} | {"usuario_id": eq.usuario_id}
         dados = {k: ("" if v is None else str(v)) for k, v in dados.items()}
+        dados["no_dominio"] = "1" if eq.no_dominio else ""
     ctx = _contexto_form()
     return render_template("inventario/equipamento.html", eq=eq, dados=dados,
                            prev=preventivas.situacao(eq, ctx["PLANOS"]), ESTADOS=preventivas.ESTADOS, **ctx)
